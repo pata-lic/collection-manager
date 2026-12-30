@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>コレクション管理</title>
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="style.css?v=22">
 </head>
 <body>
 
@@ -26,8 +26,9 @@
     <button type="button" id="lock-btn" class="btn-sm" onclick="toggleLock()">🔓 編集可</button>
   </div>
   <div id="trade-bar">
-    <div>確保数: <input type="number" id="keep-count" min="0" max="99" value="2" style="width:48px;padding:3px 4px;" onchange="onKeepChange()"> セット</div>
-    <label style="display:flex;align-items:center;gap:4px;font-weight:600;"><input type="checkbox" id="trade-only-filter" onchange="renderCards()"> 譲・求のみ</label>
+    <div>確保数: <input type="number" id="keep-count" min="0" max="99" value="2" style="width:44px;padding:3px 4px;" onchange="onKeepChange()"> セット</div>
+    <label style="display:flex;align-items:center;gap:3px;font-weight:600;white-space:nowrap;"><input type="checkbox" id="trade-only-filter" onchange="renderCards()"> 譲・求のみ</label>
+    <button type="button" class="btn-sm btn-primary" style="padding:4px 8px;font-size:11px;" onclick="openSnsModal()">📢 SNS募集作成</button>
   </div>
   <div class="row">
     <div class="search-wrap">
@@ -69,7 +70,50 @@
   <button type="button" class="nav-btn" onclick="openModal('modal-bulk')"><span class="ico">📋</span><span>名前一括</span></button>
   <button type="button" class="nav-btn" onclick="openPresetModal()"><span class="ico">📚</span><span>プリセット</span></button>
   <button type="button" class="nav-btn" onclick="openModal('modal-backup')"><span class="ico">💾</span><span>保存・復元</span></button>
+  <button type="button" class="nav-btn" onclick="openSnsModal()"><span class="ico">📢</span><span>募集作成</span></button>
 </nav>
+
+<div id="modal-sns" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header"><span>SNS募集テキスト＆一覧画像作成</span><button type="button" class="btn-sm" onclick="closeModal('modal-sns')">✕</button></div>
+    <div class="modal-body">
+      <div class="field">
+        <label>1. 募集テキスト（自動生成・編集可能）</label>
+        <textarea id="sns-post-text" rows="5" style="font-size:12px;line-height:1.4;"></textarea>
+        <div style="display:flex;gap:6px;margin-top:4px;align-items:center;">
+          <button type="button" class="btn-sm btn-primary" onclick="copySnsText()">📋 テキストをコピー</button>
+          <span id="sns-copy-msg" style="font-size:11px;color:var(--give);font-weight:700;"></span>
+        </div>
+      </div>
+      <div class="field">
+        <label>2. 画像埋め込み用ID（無断転載防止・任意）</label>
+        <div style="display:flex;gap:6px;">
+          <input type="text" id="sns-user-id" placeholder="例：@your_id（空欄ならIDなし）" oninput="onSnsOptionChange()">
+          <select id="sns-id-pos" style="width:auto;font-size:12px;" onchange="onSnsOptionChange()">
+            <option value="header">上部ヘッダー</option>
+            <option value="watermark">中央透かし＋上部</option>
+            <option value="bottom">右下クレジット</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+          <label style="margin:0;">3. 一覧画像プレビュー（現在表示中のリスト基準）</label>
+          <label style="font-size:11px;font-weight:600;color:var(--text);display:flex;align-items:center;gap:4px;margin:0;">
+            <input type="checkbox" id="sns-only-target" onchange="generateSnsImage()"> 譲・求のみ抽出
+          </label>
+        </div>
+        <div id="sns-preview-wrap" style="background:#e5e7eb;border-radius:6px;padding:6px;text-align:center;max-height:280px;overflow:auto;">
+          <img id="sns-preview-img" src="" style="max-width:100%;height:auto;border-radius:4px;box-shadow:0 1px 4px rgba(0,0,0,0.2);">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn-sm" onclick="closeModal('modal-sns')">閉じる</button>
+      <button type="button" class="btn-sm btn-primary" onclick="downloadSnsImage()">📥 募集画像を保存</button>
+    </div>
+  </div>
+</div>
 
 <div id="modal-multi-series" class="modal-backdrop">
   <div class="modal">
@@ -268,8 +312,9 @@
   </div>
 </div>
 
-<script src="app.js?v=21"></script>
-<script src="modals.js?v=21"></script>
+<script src="app.js?v=22"></script>
+<script src="modals.js?v=22"></script>
+<script src="sns.js?v=22"></script>
 <script>
 loadData();
 renderAll();
