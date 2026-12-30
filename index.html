@@ -3,1277 +3,211 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>ポスカ・紙類コレクション管理 v3</title>
-<style>
-  :root {
-    --primary: #2563eb;
-    --trade: #059669;
-    --want: #e11d48;
-    --bg: #f3f4f6;
-    --card-bg: #ffffff;
-    --text: #1f2937;
-    --text-muted: #6b7280;
-    --border: #e5e7eb;
-  }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  body {
-    margin: 0; padding: 0;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background: var(--bg); color: var(--text);
-    padding-bottom: 85px;
-  }
-  header {
-    background: #1e293b; color: #fff;
-    padding: 10px 12px; position: sticky; top: 0; z-index: 100;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.15);
-  }
-  .header-top {
-    display: flex; justify-content: space-between; align-items: center; gap: 6px;
-  }
-  select, input[type="text"], input[type="number"], textarea {
-    font-size: 15px; border: 1px solid var(--border); border-radius: 6px;
-    padding: 6px 8px; background: #fff; color: var(--text);
-  }
-  #seriesSelect {
-    flex: 1; min-width: 0; font-weight: bold; background: #334155; color: #fff; border-color: #475569;
-  }
-  .btn {
-    border: none; border-radius: 6px; padding: 7px 11px;
-    font-size: 13px; font-weight: bold; cursor: pointer;
-    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-    background: #e2e8f0; color: #1e293b;
-  }
-  .btn:active { opacity: 0.75; }
-  .btn-primary { background: var(--primary); color: #fff; }
-  .btn-trade { background: var(--trade); color: #fff; }
-  .btn-danger { background: #ef4444; color: #fff; }
-  .btn-sm { padding: 6px 9px; font-size: 12px; }
-
-  .controls-bar {
-    background: #fff; padding: 8px 12px; border-bottom: 1px solid var(--border);
-    display: flex; flex-direction: column; gap: 8px;
-  }
-  .mode-row {
-    display: flex; gap: 6px; align-items: center; justify-content: space-between;
-  }
-  .mode-tabs {
-    display: flex; background: #e5e7eb; border-radius: 8px; padding: 3px; flex: 1;
-  }
-  .mode-tab {
-    flex: 1; text-align: center; padding: 6px 4px; font-size: 13px; font-weight: bold;
-    border-radius: 6px; cursor: pointer; color: #4b5563; border: none; background: transparent;
-  }
-  .mode-tab.active.own { background: var(--primary); color: #fff; }
-  .mode-tab.active.trade { background: var(--trade); color: #fff; }
-
-  .trade-settings {
-    background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 6px;
-    padding: 6px 10px; font-size: 13px; display: none;
-    align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;
-  }
-  .trade-settings.visible { display: flex; }
-  .search-row { display: flex; gap: 6px; align-items: center; }
-  #searchInput { flex: 1; }
-  .lock-btn { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
-  .lock-btn.locked { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
-
-  .series-memo-box {
-    background: #fffbeb; border-bottom: 1px solid #fde68a; padding: 8px 12px;
-    font-size: 13px; display: flex; align-items: flex-start; gap: 8px; cursor: pointer;
-  }
-  .series-memo-text {
-    flex: 1; white-space: pre-wrap; color: #78350f; min-height: 20px;
-  }
-  .series-memo-placeholder { color: #b45309; opacity: 0.75; }
-
-  .stats-bar {
-    padding: 6px 12px; font-size: 12px; color: var(--text-muted);
-    display: flex; justify-content: space-between; align-items: center;
-    background: #f8fafc; border-bottom: 1px solid var(--border);
-  }
-
-  .grid {
-    display: grid; grid-template-columns: repeat(3, 1fr);
-    gap: 8px; padding: 10px;
-  }
-  @media (min-width: 600px) {
-    .grid { grid-template-columns: repeat(5, 1fr); }
-  }
-  .card {
-    background: var(--card-bg); border-radius: 8px; overflow: hidden;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-    display: flex; flex-direction: column; position: relative;
-    border: 2px solid transparent;
-  }
-  .card.is-wanted { border-color: var(--want); }
-  .card-img-wrap {
-    position: relative; width: 100%; aspect-ratio: 100 / 148;
-    background: #e5e7eb; overflow: hidden; cursor: pointer;
-    display: flex; align-items: center; justify-content: center;
-  }
-  .card-img-wrap img {
-    width: 100%; height: 100%; object-fit: cover; display: block;
-  }
-  .card.is-gray .card-img-wrap img {
-    filter: grayscale(100%) brightness(0.85);
-    opacity: 0.55;
-  }
-  .no-img-label { font-size: 11px; color: #9ca3af; }
-  .badge-count {
-    position: absolute; bottom: 4px; right: 4px;
-    background: rgba(17, 24, 39, 0.85); color: #fff;
-    font-size: 12px; font-weight: bold; padding: 2px 7px; border-radius: 12px;
-  }
-  .trade-mode .badge-count { background: var(--trade); }
-  .card.is-gray .badge-count { display: none; }
-
-  .badge-want {
-    position: absolute; top: 4px; left: 4px;
-    background: var(--want); color: #fff;
-    font-size: 11px; font-weight: bold; padding: 2px 6px; border-radius: 4px;
-  }
-  .badge-memo {
-    position: absolute; top: 4px; right: 4px;
-    background: #f59e0b; color: #fff;
-    font-size: 11px; padding: 1px 5px; border-radius: 4px;
-  }
-  .card-body {
-    padding: 5px 6px; display: flex; flex-direction: column; gap: 4px; flex: 1;
-  }
-  .card-title {
-    font-size: 12px; font-weight: bold; line-height: 1.25;
-    overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-    min-height: 30px; cursor: pointer;
-  }
-  .card-actions {
-    display: flex; align-items: center; justify-content: space-between;
-    background: #f1f5f9; border-radius: 6px; padding: 2px; margin-top: auto;
-  }
-  .cnt-btn {
-    width: 28px; height: 26px; border: none; border-radius: 4px;
-    background: #fff; font-weight: bold; font-size: 16px; color: var(--text);
-    box-shadow: 0 1px 1px rgba(0,0,0,0.1); cursor: pointer;
-  }
-  .cnt-btn:disabled { opacity: 0.35; cursor: not-allowed; }
-  .cnt-val { font-size: 13px; font-weight: bold; }
-
-  .bottom-nav {
-    position: fixed; bottom: 0; left: 0; right: 0;
-    background: #fff; border-top: 1px solid var(--border);
-    display: flex; justify-content: space-around; padding: 6px 4px; z-index: 100;
-  }
-  .nav-btn {
-    background: none; border: none; font-size: 11px; color: #334155;
-    display: flex; flex-direction: column; align-items: center; gap: 2px;
-    cursor: pointer; padding: 4px 6px; font-weight: bold;
-  }
-  .nav-btn span.ico { font-size: 18px; }
-
-  .modal-backdrop {
-    position: fixed; inset: 0; background: rgba(0,0,0,0.6);
-    display: none; align-items: center; justify-content: center;
-    z-index: 200; padding: 12px;
-  }
-  .modal-backdrop.open { display: flex; }
-  .modal {
-    background: #fff; border-radius: 12px; width: 100%; max-width: 520px;
-    max-height: 90vh; display: flex; flex-direction: column; overflow: hidden;
-  }
-  .modal-header {
-    padding: 12px 16px; border-bottom: 1px solid var(--border);
-    display: flex; justify-content: space-between; align-items: center; font-weight: bold;
-  }
-  .modal-body {
-    padding: 14px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px;
-  }
-  .modal-footer {
-    padding: 10px 16px; border-top: 1px solid var(--border);
-    display: flex; justify-content: flex-end; gap: 8px; background: #f8fafc;
-  }
-  .field-group { display: flex; flex-direction: column; gap: 4px; }
-  .field-group label { font-size: 12px; font-weight: bold; color: #475569; }
-  .alias-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  .alias-grid input { font-size: 13px; padding: 5px 7px; }
-  .chip-list {
-    display: flex; flex-wrap: wrap; gap: 5px; max-height: 110px; overflow-y: auto;
-    padding: 6px; background: #f8fafc; border-radius: 6px; border: 1px solid var(--border);
-  }
-  .chip {
-    background: #e0e7ff; color: #1e40af; font-size: 12px; padding: 4px 9px;
-    border-radius: 12px; cursor: pointer; border: none; font-weight: bold;
-  }
-  .canvas-wrap {
-    width: 100%; max-height: 280px; overflow: auto; background: #111;
-    display: flex; justify-content: center; align-items: center; border-radius: 6px;
-  }
-  canvas { max-width: 100%; height: auto; display: block; }
-  .split-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12px; }
-  .split-controls div { display: flex; flex-direction: column; gap: 2px; }
-  .preset-item {
-    border: 1px solid var(--border); border-radius: 8px; padding: 8px;
-    display: flex; flex-direction: column; gap: 6px; background: #f8fafc;
-  }
-  .empty-guide {
-    text-align: center; padding: 30px 16px; color: #64748b; font-size: 14px; line-height: 1.6;
-  }
-  .status-banner {
-    background: #eff6ff; color: #1e40af; font-size: 11px; padding: 4px 12px;
-    border-bottom: 1px solid #bfdbfe; display: flex; justify-content: space-between;
-  }
-</style>
+<title>ポスカ・紙類コレクション管理 v9</title>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<div class="status-banner" id="statusBanner">
-  <span>ポスカ管理アプリ v3</span>
-  <span id="storageStatus">起動確認中...</span>
-</div>
+<div id="status-bar">起動確認中...</div>
 
 <header>
-  <div class="header-top">
-    <select id="seriesSelect" onchange="handleSeriesChange(this.value)">
-      <option value="default">コナンランド ポストカード 2026</option>
-    </select>
-    <button type="button" class="btn btn-sm" onclick="openSeriesModal('new')">＋新規</button>
-    <button type="button" class="btn btn-sm" onclick="openSeriesModal('edit')">⚙️</button>
+  <div class="row">
+    <select id="series-select" onchange="onSeriesChange()"></select>
+    <button type="button" id="multi-select-btn" class="btn-sm" onclick="openMultiSeriesModal()" style="display:none;">対象選択</button>
+    <button type="button" class="btn-sm btn-primary" onclick="openNewSeriesModal()">＋新規</button>
+    <button type="button" id="series-settings-btn" class="btn-sm" onclick="openSeriesSettings()">⚙</button>
+  </div>
+  <div class="row">
+    <div class="mode-tabs">
+      <button type="button" id="tab-own" class="mode-tab active" onclick="setMode('own')">所持チェック</button>
+      <button type="button" id="tab-trade" class="mode-tab" onclick="setMode('trade')">トレード用</button>
+    </div>
+    <button type="button" id="lock-btn" class="btn-sm" onclick="toggleLock()">🔓 編集可</button>
+  </div>
+  <div id="trade-bar">
+    <div>確保数: <input type="number" id="keep-count" min="0" max="99" value="2" style="width:48px;padding:3px 4px;" onchange="onKeepChange()"> セット</div>
+    <label style="display:flex;align-items:center;gap:4px;font-weight:600;"><input type="checkbox" id="trade-only-filter" onchange="renderCards()"> 譲・求のみ</label>
+  </div>
+  <div class="row">
+    <div class="search-wrap">
+      <input type="text" id="search-input" placeholder="正式名称・愛称・メモで検索..." oninput="renderCards()">
+      <button type="button" id="clear-search" onclick="clearSearch()">✕</button>
+    </div>
   </div>
 </header>
 
-<div class="controls-bar">
-  <div class="mode-row">
-    <div class="mode-tabs">
-      <button type="button" class="mode-tab active own" id="tabOwn" onclick="setMode('own')">所持チェック</button>
-      <button type="button" class="mode-tab trade" id="tabTrade" onclick="setMode('trade')">トレード用</button>
-    </div>
-    <button type="button" class="btn btn-sm lock-btn" id="btnLock" onclick="toggleLock()">🔓 編集可</button>
-  </div>
-
-  <div class="trade-settings" id="tradeSettings">
-    <div>
-      確保数: <input type="number" id="keepCountInput" min="0" max="99" value="2" style="width:54px; padding:3px 6px;" oninput="updateKeepCount(this.value)"> セット
-      <span style="font-size:11px; color:#065f46;">(余剰を表示)</span>
-    </div>
-    <label style="font-size:12px; display:flex; align-items:center; gap:4px;">
-      <input type="checkbox" id="filterTradeOnly" onchange="renderCards()"> 譲・求のみ
-    </label>
-  </div>
-
-  <div class="search-row">
-    <input type="text" id="searchInput" placeholder="🔍 正式名称・愛称・メモで検索..." oninput="renderCards()">
-    <button type="button" class="btn btn-sm" onclick="clearSearch()">✕</button>
-  </div>
-</div>
-
-<div class="series-memo-box" onclick="openSeriesModal('edit')">
-  <span>📝</span>
-  <div class="series-memo-text series-memo-placeholder" id="seriesMemoText">タップしてシリーズ全体のメモを入力...</div>
-</div>
-
 <div class="stats-bar">
-  <span id="statsText">全0種 / 所持0種 (計0枚)</span>
-  <select id="filterOwnSelect" style="font-size:12px; padding:2px 6px;" onchange="renderCards()">
-    <option value="all">すべて表示</option>
-    <option value="owned">所持のみ</option>
-    <option value="unowned">未所持のみ</option>
-  </select>
+  <span id="stats-text">全0種 / 所持0種 (計0枚)</span>
+  <div class="filter-pills">
+    <button type="button" class="pill active" id="pill-all" onclick="setFilter('all')">すべて</button>
+    <button type="button" class="pill" id="pill-has" onclick="setFilter('has')">所持のみ</button>
+    <button type="button" class="pill" id="pill-miss" onclick="setFilter('miss')">未所持のみ</button>
+  </div>
 </div>
 
-<div id="emptyGuide" class="empty-guide">
-  まだカードが登録されていません。<br>
-  下のメニューの<strong>「🖼️ 画像分割追加」</strong>から一覧画像を取り込むか、<br>
-  <strong>「➕ 1枚追加」</strong>でカードを増やしてください。
-</div>
+<main id="card-grid"></main>
 
-<div class="grid" id="cardGrid"></div>
+<nav class="bottom-bar" id="bottom-nav">
+  <button type="button" class="nav-btn" onclick="openModal('modal-split')"><span class="ico">🖼</span><span>画像分割追加</span></button>
+  <button type="button" class="nav-btn" onclick="openAddSingleCardModal()"><span class="ico">➕</span><span>1枚追加</span></button>
+  <button type="button" class="nav-btn" onclick="openModal('modal-bulk')"><span class="ico">📋</span><span>名前一括</span></button>
+  <button type="button" class="nav-btn" onclick="openPresetModal()"><span class="ico">📚</span><span>プリセット</span></button>
+  <button type="button" class="nav-btn" onclick="openModal('modal-backup')"><span class="ico">💾</span><span>保存・復元</span></button>
+</nav>
 
-<div class="bottom-nav">
-  <button type="button" class="nav-btn" onclick="openModal('modalSplit')"><span class="ico">🖼️</span>画像分割追加</button>
-  <button type="button" class="nav-btn" onclick="addSingleCard()"><span class="ico">➕</span>1枚追加</button>
-  <button type="button" class="nav-btn" onclick="openBulkModal()"><span class="ico">📋</span>名前一括</button>
-  <button type="button" class="nav-btn" onclick="openPresetsModal()"><span class="ico">📚</span>プリセット</button>
-  <button type="button" class="nav-btn" onclick="openModal('modalBackup')"><span class="ico">💾</span>保存・復元</button>
-</div>
-
-<!-- シリーズ新規・編集モーダル -->
-<div class="modal-backdrop" id="modalSeries">
+<div id="modal-multi-series" class="modal-backdrop">
   <div class="modal">
-    <div class="modal-header">
-      <span id="seriesModalTitle">シリーズ設定</span>
-      <button type="button" class="btn btn-sm" onclick="closeModal('modalSeries')">✕</button>
-    </div>
+    <div class="modal-header"><span>まとめて表示するシリーズを選択</span><button type="button" class="btn-sm" onclick="closeModal('modal-multi-series')">✕</button></div>
     <div class="modal-body">
-      <div class="field-group">
-        <label>シリーズ名（例：コナンランド 2026）</label>
-        <input type="text" id="seriesNameInput" placeholder="シリーズ名を入力">
+      <div style="display:flex;gap:6px;">
+        <button type="button" class="btn-sm" onclick="toggleAllMultiSeries(true)">すべて選択</button>
+        <button type="button" class="btn-sm" onclick="toggleAllMultiSeries(false)">すべて解除</button>
       </div>
-      <div class="field-group">
-        <label>シリーズ全体のメモ</label>
-        <textarea id="seriesMemoInput" rows="3" placeholder="例：〇〇さんと交換予定、残り3種など"></textarea>
-      </div>
+      <div id="multi-series-list" style="display:flex;flex-direction:column;gap:8px;margin-top:4px;"></div>
     </div>
-    <div class="modal-footer" style="justify-content:space-between;">
-      <button type="button" class="btn btn-danger btn-sm" id="btnDeleteSeries" onclick="deleteCurrentSeries()">シリーズ削除</button>
-      <div style="display:flex; gap:8px;">
-        <button type="button" class="btn" onclick="closeModal('modalSeries')">キャンセル</button>
-        <button type="button" class="btn btn-primary" onclick="saveSeriesModal()">保存</button>
-      </div>
+    <div class="modal-footer">
+      <button type="button" class="btn-sm btn-primary" onclick="applyMultiSeries()">表示を反映</button>
     </div>
   </div>
 </div>
 
-<!-- カード詳細編集モーダル -->
-<div class="modal-backdrop" id="modalCard">
+<div id="modal-new-series" class="modal-backdrop">
   <div class="modal">
-    <div class="modal-header">
-      <span>カード詳細・愛称設定</span>
-      <button type="button" class="btn btn-sm" onclick="closeModal('modalCard')">✕</button>
-    </div>
+    <div class="modal-header"><span>新しいシリーズを追加</span><button type="button" class="btn-sm" onclick="closeModal('modal-new-series')">✕</button></div>
+    <div class="modal-body"><div class="field"><label>シリーズ名（例：コナンランド 2025）</label><input type="text" id="new-series-name" placeholder="シリーズ名を入力"></div></div>
+    <div class="modal-footer"><button type="button" class="btn-sm" onclick="closeModal('modal-new-series')">キャンセル</button><button type="button" class="btn-sm btn-primary" onclick="createNewSeries()">作成</button></div>
+  </div>
+</div>
+
+<div id="modal-series" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header"><span>シリーズ設定・メモ</span><button type="button" class="btn-sm" onclick="closeModal('modal-series')">✕</button></div>
     <div class="modal-body">
-      <div style="display:flex; gap:12px; align-items:center;">
-        <img id="editCardPreview" src="" style="width:75px; height:110px; object-fit:cover; border-radius:6px; background:#eee;">
-        <div style="flex:1; display:flex; flex-direction:column; gap:8px;">
-          <div style="display:flex; align-items:center; gap:8px;">
-            <span style="font-size:13px; font-weight:bold;">所持枚数:</span>
-            <button type="button" class="btn btn-sm" onclick="adjustModalCount(-1)">－</button>
-            <input type="number" id="editCount" min="0" style="width:65px; text-align:center;">
-            <button type="button" class="btn btn-sm" onclick="adjustModalCount(1)">＋</button>
+      <div class="field"><label>シリーズ名</label><input type="text" id="edit-series-name"></div>
+      <div class="field"><label>シリーズ全体のメモ</label><textarea id="edit-series-memo" rows="4" placeholder="シリーズ全体のメモや交換予定などを入力..."></textarea></div>
+      <div><button type="button" class="btn-sm btn-danger" onclick="deleteCurrentSeries()">このシリーズを削除</button></div>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn-sm" onclick="closeModal('modal-series')">キャンセル</button><button type="button" class="btn-sm btn-primary" onclick="saveSeriesSettings()">保存</button></div>
+  </div>
+</div>
+
+<div id="modal-card" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header"><span id="card-modal-title">カード詳細・愛称設定</span><button type="button" class="btn-sm" onclick="closeModal('modal-card')">✕</button></div>
+    <div class="modal-body">
+      <div style="display:flex;gap:10px;align-items:center;">
+        <img id="edit-card-preview" src="" style="width:72px;height:96px;object-fit:cover;border-radius:6px;background:#e5e7eb;">
+        <div style="flex:1;display:flex;flex-direction:column;gap:6px;">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span style="font-weight:700;">所持枚数:</span>
+            <button type="button" class="qty-btn" onclick="changeModalQty(-1)">－</button>
+            <input type="number" id="edit-card-qty" min="0" max="999" style="width:56px;text-align:center;">
+            <button type="button" class="qty-btn" onclick="changeModalQty(1)">＋</button>
           </div>
-          <label style="display:flex; align-items:center; gap:6px; font-size:13px; font-weight:bold; color:var(--want);">
-            <input type="checkbox" id="editWanted" style="width:18px; height:18px;">
-            トレードで個別に「求（欲しい）」指定
-          </label>
-          <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-sm" onclick="searchCardWeb()">🔍 名前でWeb検索</button>
-            <button type="button" class="btn btn-sm" onclick="downloadSingleCardImage()">📥 画像保存</button>
+          <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--want);"><input type="checkbox" id="edit-card-want"> トレードで個別に「求（欲しい）」指定</label>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn-sm" onclick="webSearchCard()">🔍 名前で検索</button>
+            <button type="button" class="btn-sm" onclick="downloadCardImage()">📥 画像保存</button>
           </div>
         </div>
       </div>
-
-      <div class="field-group">
-        <label>個別画像の差し替え（任意）</label>
-        <input type="file" id="editSingleImgFile" accept="image/*" style="font-size:12px;" onchange="handleSingleImageUpload(this)">
-      </div>
-
-      <div class="field-group">
+      <div class="field"><label id="card-img-label">個別画像の差し替え（任意）</label><input type="file" id="edit-card-file" accept="image/*" onchange="onSingleImageChange(event)"></div>
+      <div class="field">
         <label>プリセットから候補を呼び出し（タップで自動入力）</label>
-        <select id="editPresetSelect" style="font-size:13px;" onchange="renderPresetChips()"></select>
-        <div class="chip-list" id="editPresetChips"></div>
+        <select id="card-preset-select" onchange="renderPresetChips()"></select>
+        <div id="preset-chips" class="chip-wrap"></div>
       </div>
-
-      <div class="field-group">
-        <label>正式名称</label>
-        <input type="text" id="editName" placeholder="例：江戸川コナン">
-      </div>
-
-      <div class="field-group">
-        <label>愛称・検索用キーワード（最大10個）</label>
-        <div class="alias-grid" id="aliasInputs"></div>
-      </div>
-
-      <div class="field-group">
-        <label>個別カードメモ</label>
-        <textarea id="editCardMemo" rows="2" placeholder="例：ホロ仕様、〇〇さんと交換予定など"></textarea>
-      </div>
+      <div class="field"><label>正式名称</label><input type="text" id="edit-card-name" placeholder="例：江戸川コナン"></div>
+      <div class="field"><label>愛称・検索用キーワード（最大10個）</label><div class="alias-grid" id="alias-inputs"></div></div>
+      <div class="field"><label>個別カードメモ</label><textarea id="edit-card-memo" rows="2"></textarea></div>
+      <div id="card-delete-area"><button type="button" class="btn-sm btn-danger" onclick="deleteCurrentCard()">このカードを削除</button></div>
     </div>
-    <div class="modal-footer" style="justify-content:space-between;">
-      <button type="button" class="btn btn-danger btn-sm" onclick="deleteEditingCard()">削除</button>
-      <div style="display:flex; gap:8px;">
-        <button type="button" class="btn" onclick="closeModal('modalCard')">キャンセル</button>
-        <button type="button" class="btn btn-primary" onclick="saveCardModal()">保存</button>
-      </div>
-    </div>
+    <div class="modal-footer"><button type="button" class="btn-sm" onclick="closeModal('modal-card')">キャンセル</button><button type="button" id="card-save-btn" class="btn-sm btn-primary" onclick="saveCardDetail()">保存</button></div>
   </div>
 </div>
 
-<!-- 画像分割インポートモーダル -->
-<div class="modal-backdrop" id="modalSplit">
+<div id="modal-split" class="modal-backdrop">
   <div class="modal">
-    <div class="modal-header">
-      <span>一覧画像の取り込み・分割</span>
-      <button type="button" class="btn btn-sm" onclick="closeModal('modalSplit')">✕</button>
-    </div>
+    <div class="modal-header"><span>一覧画像の取り込み・分割</span><button type="button" class="btn-sm" onclick="closeModal('modal-split')">✕</button></div>
     <div class="modal-body">
-      <input type="file" id="splitFileInput" accept="image/*" onchange="handleSplitFileSelect(this)">
-      <div class="canvas-wrap">
-        <canvas id="splitCanvas"></canvas>
-      </div>
-      <div class="split-controls">
-        <div><label>横の列数 (Cols)</label><input type="number" id="splitCols" value="6" min="1" max="20" oninput="drawSplitPreview()"></div>
-        <div><label>縦の行数 (Rows)</label><input type="number" id="splitRows" value="6" min="1" max="20" oninput="drawSplitPreview()"></div>
-        <div><label>左余白 (%)</label><input type="number" id="padLeft" value="0" min="0" max="40" step="0.5" oninput="drawSplitPreview()"></div>
-        <div><label>右余白 (%)</label><input type="number" id="padRight" value="0" min="0" max="40" step="0.5" oninput="drawSplitPreview()"></div>
-        <div><label>上余白 (%)</label><input type="number" id="padTop" value="0" min="0" max="40" step="0.5" oninput="drawSplitPreview()"></div>
-        <div><label>下余白 (%)</label><input type="number" id="padBottom" value="0" min="0" max="40" step="0.5" oninput="drawSplitPreview()"></div>
-        <div><label>横スキマ (%)</label><input type="number" id="gapX" value="0" min="0" max="20" step="0.2" oninput="drawSplitPreview()"></div>
-        <div><label>縦スキマ (%)</label><input type="number" id="gapY" value="0" min="0" max="20" step="0.2" oninput="drawSplitPreview()"></div>
-      </div>
-      <div style="font-size:12px; color:#64748b;">
-        ※赤い枠線に合わせて数字を調整し、「分割して追加」を押してください。
+      <input type="file" id="split-file-input" accept="image/*" onchange="loadSplitImage(event)">
+      <div id="split-canvas-wrap"><canvas id="split-canvas"></canvas></div>
+      <div class="grid-2">
+        <div class="field"><label>横の列数 (Cols)</label><input type="number" id="sp-cols" value="6" min="1" max="20" oninput="drawSplitPreview()"></div>
+        <div class="field"><label>縦の行数 (Rows)</label><input type="number" id="sp-rows" value="6" min="1" max="20" oninput="drawSplitPreview()"></div>
+        <div class="field"><label>左余白 (%)</label><input type="number" id="sp-left" value="0" min="0" max="45" step="0.5" oninput="drawSplitPreview()"></div>
+        <div class="field"><label>右余白 (%)</label><input type="number" id="sp-right" value="0" min="0" max="45" step="0.5" oninput="drawSplitPreview()"></div>
+        <div class="field"><label>上余白 (%)</label><input type="number" id="sp-top" value="0" min="0" max="45" step="0.5" oninput="drawSplitPreview()"></div>
+        <div class="field"><label>下余白 (%)</label><input type="number" id="sp-bottom" value="0" min="0" max="45" step="0.5" oninput="drawSplitPreview()"></div>
+        <div class="field"><label>横スキマ (%)</label><input type="number" id="sp-gapx" value="0" min="0" max="20" step="0.5" oninput="drawSplitPreview()"></div>
+        <div class="field"><label>縦スキマ (%)</label><input type="number" id="sp-gapy" value="0" min="0" max="20" step="0.5" oninput="drawSplitPreview()"></div>
       </div>
     </div>
-    <div class="modal-footer">
-      <button type="button" class="btn" onclick="closeModal('modalSplit')">閉じる</button>
-      <button type="button" class="btn btn-primary" onclick="executeSplit()">分割して追加</button>
-    </div>
+    <div class="modal-footer"><button type="button" class="btn-sm" onclick="closeModal('modal-split')">閉じる</button><button type="button" class="btn-sm btn-primary" onclick="executeSplit()">分割して追加</button></div>
   </div>
 </div>
 
-<!-- 名前一括流し込みモーダル -->
-<div class="modal-backdrop" id="modalBulk">
+<div id="modal-bulk" class="modal-backdrop">
   <div class="modal">
-    <div class="modal-header">
-      <span>名前・愛称の一括流し込み</span>
-      <button type="button" class="btn btn-sm" onclick="closeModal('modalBulk')">✕</button>
-    </div>
+    <div class="modal-header"><span>名前・愛称の一括流し込み</span><button type="button" class="btn-sm" onclick="closeModal('modal-bulk')">✕</button></div>
     <div class="modal-body">
-      <div style="font-size:12px; color:#475569;">
-        1行につき1枚のカードに順番に割り当てます。<br>
-        カンマ（,）区切りで「正式名称, 愛称1, 愛称2...」と入力できます。
-      </div>
-      <textarea id="bulkTextarea" rows="10" placeholder="江戸川コナン, コナン, 眼鏡&#10;毛利蘭, 蘭, 蘭姉ちゃん&#10;灰原哀, 灰原, 哀ちゃん, シェリー"></textarea>
+      <div style="font-size:12px;color:var(--muted);">1行につき1枚のカードに順番に割り当てます。カンマ（,）区切りで「正式名称, 愛称1, 愛称2...」と入力できます。</div>
+      <textarea id="bulk-text" rows="10" placeholder="江戸川コナン, コナン, 眼鏡&#10;毛利蘭, 蘭"></textarea>
     </div>
-    <div class="modal-footer">
-      <button type="button" class="btn" onclick="closeModal('modalBulk')">キャンセル</button>
-      <button type="button" class="btn btn-primary" onclick="applyBulkNames()">1番目から順番に反映</button>
-    </div>
+    <div class="modal-footer"><button type="button" class="btn-sm" onclick="closeModal('modal-bulk')">キャンセル</button><button type="button" class="btn-sm btn-primary" onclick="applyBulkNames()">1番目から順番に反映</button></div>
   </div>
 </div>
 
-<!-- 作品プリセット管理モーダル -->
-<div class="modal-backdrop" id="modalPresets">
+<div id="modal-preset" class="modal-backdrop">
   <div class="modal">
-    <div class="modal-header">
-      <span>作品別プリセット管理</span>
-      <button type="button" class="btn btn-sm" onclick="closeModal('modalPresets')">✕</button>
-    </div>
+    <div class="modal-header"><span>作品別プリセット管理</span><button type="button" class="btn-sm" onclick="closeModal('modal-preset')">✕</button></div>
     <div class="modal-body">
-      <div style="background:#eff6ff; padding:10px; border-radius:8px; display:flex; flex-direction:column; gap:6px;">
-        <strong style="font-size:13px;">現在のシリーズからプリセットを新規作成</strong>
-        <div style="display:flex; gap:6px;">
-          <input type="text" id="newPresetFromSeriesName" placeholder="プリセット名 (例: 名探偵コナン)" style="flex:1; font-size:13px;">
-          <button type="button" class="btn btn-primary btn-sm" onclick="saveSeriesAsPreset()">登録</button>
-        </div>
-      </div>
-
-      <div style="background:#f0fdf4; padding:10px; border-radius:8px; display:flex; flex-direction:column; gap:6px;">
-        <strong style="font-size:13px;">プリセットを現在のシリーズへ一括適用</strong>
-        <div style="display:flex; gap:6px;">
-          <select id="applyPresetSelect" style="flex:1; font-size:13px;"></select>
-          <button type="button" class="btn btn-trade btn-sm" onclick="applyPresetToSeries()">順番に反映</button>
-        </div>
-      </div>
-
-      <div class="field-group">
-        <label>登録済み作品プリセット一覧</label>
-        <div id="presetListContainer" style="display:flex; flex-direction:column; gap:8px;"></div>
-      </div>
+      <div class="field"><label>現在のシリーズからプリセットを新規作成</label><div style="display:flex;gap:6px;"><input type="text" id="new-preset-name" placeholder="作品名（例：名探偵コナン）"><button type="button" class="btn-sm btn-primary" onclick="saveSeriesAsPreset()">登録</button></div></div>
+      <div class="field"><label>プリセットを現在のシリーズへ一括適用</label><div style="display:flex;gap:6px;"><select id="apply-preset-select"></select><button type="button" class="btn-sm btn-primary" onclick="applyPresetToSeries()">順番に反映</button></div></div>
+      <div class="field"><label>登録済み作品プリセット一覧（「編集」で中身を変更可能）</label><div id="preset-list-area" style="display:flex;flex-direction:column;gap:6px;"></div></div>
     </div>
-    <div class="modal-footer">
-      <button type="button" class="btn" onclick="closeModal('modalPresets')">閉じる</button>
-    </div>
+    <div class="modal-footer"><button type="button" class="btn-sm" onclick="closeModal('modal-preset')">閉じる</button></div>
   </div>
 </div>
 
-<!-- データバックアップモーダル -->
-<div class="modal-backdrop" id="modalBackup">
+<div id="modal-preset-edit" class="modal-backdrop">
   <div class="modal">
-    <div class="modal-header">
-      <span>データ管理・バックアップ</span>
-      <button type="button" class="btn btn-sm" onclick="closeModal('modalBackup')">✕</button>
-    </div>
+    <div class="modal-header"><span>プリセットの編集</span><button type="button" class="btn-sm" onclick="closeModal('modal-preset-edit')">✕</button></div>
     <div class="modal-body">
-      <p style="font-size:13px; margin:0; color:#475569;">
-        データはこのスマホ内に保存されます。もし「一時メモリモード」と表示されている場合は、ブラウザを閉じる前に下のボタンでバックアップファイルを保存してください。
-      </p>
-      <button type="button" class="btn btn-primary" onclick="exportBackupJson()">📤 バックアップファイルを保存 (.json)</button>
-      <hr style="width:100%; border:none; border-top:1px solid var(--border);">
-      <div class="field-group">
-        <label>バックアップから復元 (.jsonを選択)</label>
-        <input type="file" id="importJsonInput" accept=".json" onchange="importBackupJson(this)">
+      <div class="field"><label>プリセット名（作品名）</label><input type="text" id="edit-preset-title"></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="btn-sm btn-primary" onclick="addPresetItemRow()">＋ キャラ追加</button>
+        <button type="button" class="btn-sm" onclick="overwritePresetFromSeries()">現在のシリーズ内容で上書き</button>
       </div>
+      <div id="edit-preset-items" style="display:flex;flex-direction:column;gap:8px;"></div>
     </div>
+    <div class="modal-footer"><button type="button" class="btn-sm" onclick="closeModal('modal-preset-edit')">キャンセル</button><button type="button" class="btn-sm btn-primary" onclick="savePresetEdit()">プリセットを保存</button></div>
+  </div>
+</div>
+
+<div id="modal-backup" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header"><span>データ管理・バックアップ</span><button type="button" class="btn-sm" onclick="closeModal('modal-backup')">✕</button></div>
+    <div class="modal-body">
+      <div style="font-size:12px;color:var(--muted);line-height:1.5;">データはブラウザ内に自動保存されます。アプリ更新や機種変更に備えてバックアップファイルを保存できます。</div>
+      <button type="button" class="btn-sm btn-primary" style="padding:10px;" onclick="exportBackup()">📤 バックアップファイルを保存 (.json)</button>
+      <div class="field"><label>バックアップから復元 (.jsonを選択)</label><input type="file" accept=".json,application/json" onchange="importBackup(event)"></div>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn-sm" onclick="closeModal('modal-backup')">閉じる</button></div>
+  </div>
+</div>
+
+<div id="modal-confirm" class="modal-backdrop" style="z-index:70;">
+  <div class="modal" style="max-width:360px;">
+    <div class="modal-header"><span id="confirm-title">確認</span></div>
+    <div class="modal-body"><div id="confirm-msg" style="font-size:13px;line-height:1.5;">本当に削除しますか？</div></div>
     <div class="modal-footer">
-      <button type="button" class="btn" onclick="closeModal('modalBackup')">閉じる</button>
+      <button type="button" class="btn-sm" onclick="closeModal('modal-confirm')">キャンセル</button>
+      <button type="button" id="confirm-ok-btn" class="btn-sm btn-danger">削除する</button>
     </div>
   </div>
 </div>
 
-<script>
-var STORAGE_KEY = "PostcardCollectionApp_v3";
-var editingCardIndex = null;
-var loadedSplitImage = null;
-var seriesModalMode = "edit";
-
-var appState = {
-  seriesList: [
-    {
-      id: "series_initial",
-      name: "コナンランド ポストカード 2026",
-      keepCount: 2,
-      memo: "",
-      cards: []
-    }
-  ],
-  currentSeriesId: "series_initial",
-  presets: [
-    {
-      id: "preset_default_conan",
-      title: "名探偵コナン（サンプル）",
-      items: [
-        { name: "江戸川コナン", aliases: ["コナン", "眼鏡", "主人公"] },
-        { name: "毛利蘭", aliases: ["蘭", "蘭姉ちゃん"] },
-        { name: "灰原哀", aliases: ["灰原", "哀ちゃん", "シェリー", "宮野志保"] },
-        { name: "怪盗キッド", aliases: ["キッド", "黒羽快斗", "1412"] },
-        { name: "赤井秀一", aliases: ["赤井", "ライ", "沖矢昴"] },
-        { name: "安室透", aliases: ["安室", "降谷零", "バーボン"] },
-        { name: "服部平次", aliases: ["平次", "服部"] },
-        { name: "遠山和葉", aliases: ["和葉"] }
-      ]
-    }
-  ],
-  mode: "own",
-  locked: false
-};
-
-function updateStatusText(msg) {
-  var el = document.getElementById("storageStatus");
-  if (el) el.textContent = msg;
-}
-
-function saveState() {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-    updateStatusText("自動保存済 (端末内)");
-  } catch (e) {
-    updateStatusText("一時メモリモード (保存ボタン推奨)");
-  }
-}
-
-function loadState() {
-  try {
-    var raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      var parsed = JSON.parse(raw);
-      if (parsed && Array.isArray(parsed.seriesList) && parsed.seriesList.length > 0) {
-        appState = parsed;
-      }
-    }
-    updateStatusText("準備完了 (自動保存有効)");
-  } catch (e) {
-    updateStatusText("準備完了 (一時メモリモード)");
-  }
-}
-
-function getCurrentSeries() {
-  for (var i = 0; i < appState.seriesList.length; i++) {
-    if (appState.seriesList[i].id === appState.currentSeriesId) {
-      return appState.seriesList[i];
-    }
-  }
-  if (appState.seriesList.length === 0) {
-    appState.seriesList.push({
-      id: "series_" + Date.now(),
-      name: "コナンランド ポストカード 2026",
-      keepCount: 2,
-      memo: "",
-      cards: []
-    });
-  }
-  appState.currentSeriesId = appState.seriesList[0].id;
-  return appState.seriesList[0];
-}
-
-function openModal(id) {
-  var el = document.getElementById(id);
-  if (el) el.classList.add("open");
-}
-
-function closeModal(id) {
-  var el = document.getElementById(id);
-  if (el) el.classList.remove("open");
-}
-
-function renderAll() {
-  var series = getCurrentSeries();
-
-  var sel = document.getElementById("seriesSelect");
-  sel.innerHTML = "";
-  for (var i = 0; i < appState.seriesList.length; i++) {
-    var s = appState.seriesList[i];
-    var opt = document.createElement("option");
-    opt.value = s.id;
-    opt.textContent = s.name;
-    if (s.id === series.id) opt.selected = true;
-    sel.appendChild(opt);
-  }
-
-  document.getElementById("tabOwn").className = "mode-tab own" + (appState.mode === "own" ? " active" : "");
-  document.getElementById("tabTrade").className = "mode-tab trade" + (appState.mode === "trade" ? " active" : "");
-  var tradeSet = document.getElementById("tradeSettings");
-  if (appState.mode === "trade") {
-    tradeSet.classList.add("visible");
-    document.body.classList.add("trade-mode");
-  } else {
-    tradeSet.classList.remove("visible");
-    document.body.classList.remove("trade-mode");
-  }
-  document.getElementById("keepCountInput").value = (series.keepCount !== undefined) ? series.keepCount : 2;
-
-  var lockBtn = document.getElementById("btnLock");
-  if (appState.locked) {
-    lockBtn.textContent = "🔒 ロック中";
-    lockBtn.classList.add("locked");
-  } else {
-    lockBtn.textContent = "🔓 編集可";
-    lockBtn.classList.remove("locked");
-  }
-
-  var memoEl = document.getElementById("seriesMemoText");
-  if (series.memo && series.memo.trim() !== "") {
-    memoEl.textContent = series.memo;
-    memoEl.classList.remove("series-memo-placeholder");
-  } else {
-    memoEl.textContent = "タップしてシリーズ全体のメモを入力...";
-    memoEl.classList.add("series-memo-placeholder");
-  }
-
-  renderCards();
-}
-
-function renderCards() {
-  var series = getCurrentSeries();
-  var grid = document.getElementById("cardGrid");
-  var emptyGuide = document.getElementById("emptyGuide");
-  grid.innerHTML = "";
-
-  emptyGuide.style.display = (series.cards.length === 0) ? "block" : "none";
-
-  var query = document.getElementById("searchInput").value.trim().toLowerCase();
-  var ownFilter = document.getElementById("filterOwnSelect").value;
-  var tradeOnly = document.getElementById("filterTradeOnly").checked;
-  var keepCount = parseInt((series.keepCount !== undefined) ? series.keepCount : 2, 10);
-
-  var ownedTypes = 0;
-  var totalSheets = 0;
-
-  for (var idx = 0; idx < series.cards.length; idx++) {
-    (function(cardIdx) {
-      var card = series.cards[cardIdx];
-      var count = card.count || 0;
-      if (count > 0) ownedTypes++;
-      totalSheets += count;
-
-      if (query) {
-        var aliasStr = (card.aliases || []).join(" ");
-        var haystack = ((card.name || "") + " " + aliasStr + " " + (card.memo || "")).toLowerCase();
-        if (haystack.indexOf(query) === -1) return;
-      }
-
-      if (ownFilter === "owned" && count <= 0) return;
-      if (ownFilter === "unowned" && count > 0) return;
-
-      var surplus = count - keepCount;
-      var isWanted = !!card.wanted;
-
-      if (appState.mode === "trade" && tradeOnly) {
-        if (surplus <= 0 && !isWanted) return;
-      }
-
-      var cardEl = document.createElement("div");
-      cardEl.className = "card";
-
-      var isGray = false;
-      var displayBadge = "";
-
-      if (appState.mode === "own") {
-        if (count <= 0) isGray = true;
-        else displayBadge = count + "枚";
-      } else {
-        if (surplus <= 0) isGray = true;
-        else displayBadge = "譲 " + surplus;
-      }
-
-      if (isGray) cardEl.classList.add("is-gray");
-      if (appState.mode === "trade" && isWanted) cardEl.classList.add("is-wanted");
-
-      var imgWrap = document.createElement("div");
-      imgWrap.className = "card-img-wrap";
-      imgWrap.onclick = function() { openCardModal(cardIdx); };
-
-      if (card.image) {
-        var img = document.createElement("img");
-        img.src = card.image;
-        imgWrap.appendChild(img);
-      } else {
-        var noImg = document.createElement("span");
-        noImg.className = "no-img-label";
-        noImg.textContent = "画像なし";
-        imgWrap.appendChild(noImg);
-      }
-
-      if (displayBadge) {
-        var bCnt = document.createElement("div");
-        bCnt.className = "badge-count";
-        bCnt.textContent = displayBadge;
-        imgWrap.appendChild(bCnt);
-      }
-      if (appState.mode === "trade" && isWanted) {
-        var bWant = document.createElement("div");
-        bWant.className = "badge-want";
-        bWant.textContent = "求";
-        imgWrap.appendChild(bWant);
-      }
-      if (card.memo && card.memo.trim() !== "") {
-        var bMemo = document.createElement("div");
-        bMemo.className = "badge-memo";
-        bMemo.textContent = "📝";
-        imgWrap.appendChild(bMemo);
-      }
-
-      var body = document.createElement("div");
-      body.className = "card-body";
-
-      var title = document.createElement("div");
-      title.className = "card-title";
-      title.textContent = card.name || ("No." + (cardIdx + 1));
-      title.onclick = function() { openCardModal(cardIdx); };
-
-      var actions = document.createElement("div");
-      actions.className = "card-actions";
-
-      var btnMinus = document.createElement("button");
-      btnMinus.type = "button";
-      btnMinus.className = "cnt-btn";
-      btnMinus.textContent = "－";
-      btnMinus.disabled = appState.locked || count <= 0;
-      btnMinus.onclick = function(e) {
-        e.stopPropagation();
-        if (card.count > 0) {
-          card.count--;
-          saveState();
-          renderAll();
-        }
-      };
-
-      var cntVal = document.createElement("span");
-      cntVal.className = "cnt-val";
-      cntVal.textContent = count;
-
-      var btnPlus = document.createElement("button");
-      btnPlus.type = "button";
-      btnPlus.className = "cnt-btn";
-      btnPlus.textContent = "＋";
-      btnPlus.disabled = appState.locked;
-      btnPlus.onclick = function(e) {
-        e.stopPropagation();
-        card.count = (card.count || 0) + 1;
-        saveState();
-        renderAll();
-      };
-
-      actions.appendChild(btnMinus);
-      actions.appendChild(cntVal);
-      actions.appendChild(btnPlus);
-
-      body.appendChild(title);
-      body.appendChild(actions);
-
-      cardEl.appendChild(imgWrap);
-      cardEl.appendChild(body);
-      grid.appendChild(cardEl);
-    })(idx);
-  }
-
-  document.getElementById("statsText").textContent =
-    "全" + series.cards.length + "種 / 所持" + ownedTypes + "種 (計" + totalSheets + "枚)";
-}
-
-function handleSeriesChange(val) {
-  appState.currentSeriesId = val;
-  saveState();
-  renderAll();
-}
-
-function setMode(m) {
-  appState.mode = m;
-  saveState();
-  renderAll();
-}
-
-function toggleLock() {
-  appState.locked = !appState.locked;
-  saveState();
-  renderAll();
-}
-
-function updateKeepCount(val) {
-  var series = getCurrentSeries();
-  series.keepCount = Math.max(0, parseInt(val || 0, 10));
-  saveState();
-  renderAll();
-}
-
-function clearSearch() {
-  document.getElementById("searchInput").value = "";
-  renderCards();
-}
-
-function openSeriesModal(mode) {
-  seriesModalMode = mode;
-  var series = getCurrentSeries();
-  if (mode === "new") {
-    document.getElementById("seriesModalTitle").textContent = "新しいシリーズを作成";
-    document.getElementById("seriesNameInput").value = "";
-    document.getElementById("seriesMemoInput").value = "";
-    document.getElementById("btnDeleteSeries").style.display = "none";
-  } else {
-    document.getElementById("seriesModalTitle").textContent = "シリーズの編集・メモ";
-    document.getElementById("seriesNameInput").value = series.name || "";
-    document.getElementById("seriesMemoInput").value = series.memo || "";
-    document.getElementById("btnDeleteSeries").style.display = appState.seriesList.length > 1 ? "inline-flex" : "none";
-  }
-  openModal("modalSeries");
-}
-
-function saveSeriesModal() {
-  var nameVal = document.getElementById("seriesNameInput").value.trim();
-  var memoVal = document.getElementById("seriesMemoInput").value;
-  if (!nameVal) {
-    document.getElementById("seriesNameInput").focus();
-    return;
-  }
-  if (seriesModalMode === "new") {
-    var newId = "series_" + Date.now();
-    appState.seriesList.push({
-      id: newId,
-      name: nameVal,
-      keepCount: 2,
-      memo: memoVal,
-      cards: []
-    });
-    appState.currentSeriesId = newId;
-  } else {
-    var series = getCurrentSeries();
-    series.name = nameVal;
-    series.memo = memoVal;
-  }
-  saveState();
-  closeModal("modalSeries");
-  renderAll();
-}
-
-function deleteCurrentSeries() {
-  if (appState.seriesList.length <= 1) return;
-  var series = getCurrentSeries();
-  appState.seriesList = appState.seriesList.filter(function(s) { return s.id !== series.id; });
-  appState.currentSeriesId = appState.seriesList[0].id;
-  saveState();
-  closeModal("modalSeries");
-  renderAll();
-}
-
-function addSingleCard() {
-  var series = getCurrentSeries();
-  series.cards.push({
-    id: "card_" + Date.now(),
-    name: "No." + (series.cards.length + 1),
-    aliases: [],
-    count: 0,
-    wanted: false,
-    memo: "",
-    image: ""
-  });
-  saveState();
-  renderAll();
-  openCardModal(series.cards.length - 1);
-}
-
-function openCardModal(idx) {
-  editingCardIndex = idx;
-  var series = getCurrentSeries();
-  var card = series.cards[idx];
-
-  document.getElementById("editCardPreview").src = card.image || "";
-  document.getElementById("editCount").value = card.count || 0;
-  document.getElementById("editWanted").checked = !!card.wanted;
-  document.getElementById("editName").value = card.name || "";
-  document.getElementById("editCardMemo").value = card.memo || "";
-  document.getElementById("editSingleImgFile").value = "";
-
-  var aliasContainer = document.getElementById("aliasInputs");
-  aliasContainer.innerHTML = "";
-  for (var i = 0; i < 10; i++) {
-    var inp = document.createElement("input");
-    inp.type = "text";
-    inp.placeholder = "愛称 " + (i + 1);
-    inp.value = (card.aliases && card.aliases[i]) ? card.aliases[i] : "";
-    aliasContainer.appendChild(inp);
-  }
-
-  var pSel = document.getElementById("editPresetSelect");
-  pSel.innerHTML = "";
-  for (var j = 0; j < appState.presets.length; j++) {
-    var p = appState.presets[j];
-    var opt = document.createElement("option");
-    opt.value = p.id;
-    opt.textContent = p.title;
-    pSel.appendChild(opt);
-  }
-  renderPresetChips();
-  openModal("modalCard");
-}
-
-function renderPresetChips() {
-  var pId = document.getElementById("editPresetSelect").value;
-  var preset = null;
-  for (var i = 0; i < appState.presets.length; i++) {
-    if (appState.presets[i].id === pId) { preset = appState.presets[i]; break; }
-  }
-  var container = document.getElementById("editPresetChips");
-  container.innerHTML = "";
-  if (!preset) return;
-
-  for (var j = 0; j < preset.items.length; j++) {
-    (function(item) {
-      var chip = document.createElement("button");
-      chip.type = "button";
-      chip.className = "chip";
-      chip.textContent = item.name;
-      chip.onclick = function() {
-        document.getElementById("editName").value = item.name;
-        var inputs = document.querySelectorAll("#aliasInputs input");
-        for (var k = 0; k < inputs.length; k++) {
-          inputs[k].value = (item.aliases && item.aliases[k]) ? item.aliases[k] : "";
-        }
-      };
-      container.appendChild(chip);
-    })(preset.items[j]);
-  }
-}
-
-function adjustModalCount(delta) {
-  var el = document.getElementById("editCount");
-  var val = parseInt(el.value || 0, 10) + delta;
-  el.value = Math.max(0, val);
-}
-
-function handleSingleImageUpload(input) {
-  var file = input.files[0];
-  if (!file) return;
-  var reader = new FileReader();
-  reader.onload = function(ev) {
-    var img = new Image();
-    img.onload = function() {
-      var c = document.createElement("canvas");
-      var scale = Math.min(1, 360 / img.width);
-      c.width = Math.round(img.width * scale);
-      c.height = Math.round(img.height * scale);
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      var dataUrl = c.toDataURL("image/jpeg", 0.8);
-      document.getElementById("editCardPreview").src = dataUrl;
-      getCurrentSeries().cards[editingCardIndex].image = dataUrl;
-    };
-    img.src = ev.target.result;
-  };
-  reader.readAsDataURL(file);
-}
-
-function searchCardWeb() {
-  var series = getCurrentSeries();
-  var name = document.getElementById("editName").value.trim();
-  var q = encodeURIComponent(series.name + " " + name + " ポストカード");
-  window.open("https://www.google.com/search?q=" + q, "_blank");
-}
-
-function downloadSingleCardImage() {
-  var series = getCurrentSeries();
-  var card = series.cards[editingCardIndex];
-  if (!card || !card.image) return;
-  var a = document.createElement("a");
-  a.href = card.image;
-  a.download = (card.name || "card") + ".jpg";
-  a.click();
-}
-
-function saveCardModal() {
-  var series = getCurrentSeries();
-  var card = series.cards[editingCardIndex];
-  card.count = Math.max(0, parseInt(document.getElementById("editCount").value || 0, 10));
-  card.wanted = document.getElementById("editWanted").checked;
-  card.name = document.getElementById("editName").value.trim();
-  card.memo = document.getElementById("editCardMemo").value;
-
-  var aliases = [];
-  var inputs = document.querySelectorAll("#aliasInputs input");
-  for (var i = 0; i < inputs.length; i++) {
-    var v = inputs[i].value.trim();
-    if (v) aliases.push(v);
-  }
-  card.aliases = aliases;
-
-  saveState();
-  closeModal("modalCard");
-  renderAll();
-}
-
-function deleteEditingCard() {
-  var series = getCurrentSeries();
-  series.cards.splice(editingCardIndex, 1);
-  saveState();
-  closeModal("modalCard");
-  renderAll();
-}
-
-function handleSplitFileSelect(input) {
-  var file = input.files[0];
-  if (!file) return;
-  var reader = new FileReader();
-  reader.onload = function(ev) {
-    var img = new Image();
-    img.onload = function() {
-      loadedSplitImage = img;
-      drawSplitPreview();
-    };
-    img.src = ev.target.result;
-  };
-  reader.readAsDataURL(file);
-}
-
-function getSplitRects() {
-  if (!loadedSplitImage) return [];
-  var W = loadedSplitImage.width;
-  var H = loadedSplitImage.height;
-  var cols = Math.max(1, parseInt(document.getElementById("splitCols").value || 1, 10));
-  var rows = Math.max(1, parseInt(document.getElementById("splitRows").value || 1, 10));
-
-  var pL = (parseFloat(document.getElementById("padLeft").value) || 0) / 100 * W;
-  var pR = (parseFloat(document.getElementById("padRight").value) || 0) / 100 * W;
-  var pT = (parseFloat(document.getElementById("padTop").value) || 0) / 100 * H;
-  var pB = (parseFloat(document.getElementById("padBottom").value) || 0) / 100 * H;
-  var gX = (parseFloat(document.getElementById("gapX").value) || 0) / 100 * W;
-  var gY = (parseFloat(document.getElementById("gapY").value) || 0) / 100 * H;
-
-  var usableW = Math.max(10, W - pL - pR - gX * (cols - 1));
-  var usableH = Math.max(10, H - pT - pB - gY * (rows - 1));
-  var cellW = usableW / cols;
-  var cellH = usableH / rows;
-
-  var rects = [];
-  for (var r = 0; r < rows; r++) {
-    for (var c = 0; c < cols; c++) {
-      rects.push({
-        x: pL + c * (cellW + gX),
-        y: pT + r * (cellH + gY),
-        w: cellW,
-        h: cellH
-      });
-    }
-  }
-  return rects;
-}
-
-function drawSplitPreview() {
-  if (!loadedSplitImage) return;
-  var canvas = document.getElementById("splitCanvas");
-  var ctx = canvas.getContext("2d");
-  canvas.width = loadedSplitImage.width;
-  canvas.height = loadedSplitImage.height;
-
-  ctx.drawImage(loadedSplitImage, 0, 0);
-  var rects = getSplitRects();
-
-  ctx.strokeStyle = "#ef4444";
-  ctx.lineWidth = Math.max(2, Math.round(loadedSplitImage.width / 250));
-  for (var i = 0; i < rects.length; i++) {
-    var rc = rects[i];
-    ctx.strokeRect(rc.x, rc.y, rc.w, rc.h);
-  }
-}
-
-function executeSplit() {
-  if (!loadedSplitImage) return;
-  var rects = getSplitRects();
-  var series = getCurrentSeries();
-  var tempCanvas = document.createElement("canvas");
-  var tCtx = tempCanvas.getContext("2d");
-  var maxOutW = 300;
-
-  for (var idx = 0; idx < rects.length; idx++) {
-    var rc = rects[idx];
-    var scale = Math.min(1, maxOutW / rc.w);
-    tempCanvas.width = Math.round(rc.w * scale);
-    tempCanvas.height = Math.round(rc.h * scale);
-    tCtx.drawImage(loadedSplitImage, rc.x, rc.y, rc.w, rc.h, 0, 0, tempCanvas.width, tempCanvas.height);
-    var dataUrl = tempCanvas.toDataURL("image/jpeg", 0.78);
-
-    series.cards.push({
-      id: "card_" + Date.now() + "_" + idx,
-      name: "No." + (series.cards.length + 1),
-      aliases: [],
-      count: 0,
-      wanted: false,
-      memo: "",
-      image: dataUrl
-    });
-  }
-
-  saveState();
-  closeModal("modalSplit");
-  renderAll();
-}
-
-function openBulkModal() {
-  var series = getCurrentSeries();
-  var lines = [];
-  for (var i = 0; i < series.cards.length; i++) {
-    var c = series.cards[i];
-    var parts = [c.name || ""].concat(c.aliases || []).filter(Boolean);
-    lines.push(parts.join(", "));
-  }
-  document.getElementById("bulkTextarea").value = lines.join("
-");
-  openModal("modalBulk");
-}
-
-function applyBulkNames() {
-  var series = getCurrentSeries();
-  var lines = document.getElementById("bulkTextarea").value.split("
-");
-  for (var idx = 0; idx < lines.length; idx++) {
-    if (idx >= series.cards.length) break;
-    var parts = lines[idx].split(/[,、]/).map(function(s) { return s.trim(); }).filter(Boolean);
-    if (parts.length > 0) {
-      series.cards[idx].name = parts[0];
-      series.cards[idx].aliases = parts.slice(1, 11);
-    }
-  }
-  saveState();
-  closeModal("modalBulk");
-  renderAll();
-}
-
-function openPresetsModal() {
-  renderPresetModal();
-  openModal("modalPresets");
-}
-
-function renderPresetModal() {
-  var sel = document.getElementById("applyPresetSelect");
-  var list = document.getElementById("presetListContainer");
-  sel.innerHTML = "";
-  list.innerHTML = "";
-
-  for (var i = 0; i < appState.presets.length; i++) {
-    (function(idx) {
-      var p = appState.presets[idx];
-      var opt = document.createElement("option");
-      opt.value = p.id;
-      opt.textContent = p.title + " (" + p.items.length + "件)";
-      sel.appendChild(opt);
-
-      var itemDiv = document.createElement("div");
-      itemDiv.className = "preset-item";
-
-      var topRow = document.createElement("div");
-      topRow.style.cssText = "display:flex; justify-content:space-between; align-items:center;";
-      var strong = document.createElement("strong");
-      strong.textContent = p.title + " (" + p.items.length + "件)";
-      var delBtn = document.createElement("button");
-      delBtn.type = "button";
-      delBtn.className = "btn btn-danger btn-sm";
-      delBtn.textContent = "削除";
-      delBtn.onclick = function() {
-        appState.presets.splice(idx, 1);
-        saveState();
-        renderPresetModal();
-      };
-      topRow.appendChild(strong);
-      topRow.appendChild(delBtn);
-
-      var namesDiv = document.createElement("div");
-      namesDiv.style.cssText = "font-size:12px; color:#475569;";
-      namesDiv.textContent = p.items.map(function(it) { return it.name; }).join(" / ");
-
-      itemDiv.appendChild(topRow);
-      itemDiv.appendChild(namesDiv);
-      list.appendChild(itemDiv);
-    })(i);
-  }
-}
-
-function saveSeriesAsPreset() {
-  var title = document.getElementById("newPresetFromSeriesName").value.trim();
-  if (!title) return;
-  var series = getCurrentSeries();
-  var items = [];
-  for (var i = 0; i < series.cards.length; i++) {
-    var c = series.cards[i];
-    if (c.name && c.name.trim() !== "") {
-      items.push({
-        name: c.name.trim(),
-        aliases: (c.aliases || []).slice()
-      });
-    }
-  }
-  appState.presets.push({
-    id: "preset_" + Date.now(),
-    title: title,
-    items: items
-  });
-  document.getElementById("newPresetFromSeriesName").value = "";
-  saveState();
-  renderPresetModal();
-}
-
-function applyPresetToSeries() {
-  var pId = document.getElementById("applyPresetSelect").value;
-  var preset = null;
-  for (var i = 0; i < appState.presets.length; i++) {
-    if (appState.presets[i].id === pId) { preset = appState.presets[i]; break; }
-  }
-  if (!preset) return;
-  var series = getCurrentSeries();
-
-  for (var idx = 0; idx < preset.items.length; idx++) {
-    if (idx < series.cards.length) {
-      series.cards[idx].name = preset.items[idx].name;
-      series.cards[idx].aliases = (preset.items[idx].aliases || []).slice();
-    }
-  }
-  saveState();
-  closeModal("modalPresets");
-  renderAll();
-}
-
-function exportBackupJson() {
-  var blob = new Blob([JSON.stringify(appState)], { type: "application/json" });
-  var a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  var d = new Date().toISOString().slice(0, 10);
-  a.download = "postcard_backup_" + d + ".json";
-  a.click();
-}
-
-function importBackupJson(input) {
-  var file = input.files[0];
-  if (!file) return;
-  var reader = new FileReader();
-  reader.onload = function(ev) {
-    try {
-      var parsed = JSON.parse(ev.target.result);
-      if (parsed && Array.isArray(parsed.seriesList)) {
-        appState = parsed;
-        saveState();
-        closeModal("modalBackup");
-        renderAll();
-      }
-    } catch (err) {}
-  };
-  reader.readAsText(file);
-}
-
-loadState();
-renderAll();
-</script>
+<script src="app.js"></script>
 </body>
 </html>
