@@ -1,8 +1,8 @@
 var STORAGE_KEY = 'postcard_manager_data_v4';
 var MULTI_ID = '__MULTI__';
 var appData = {
-  currentSeriesId: 's1', multiSeriesIds: ['s1'], mode: 'own', locked: false, filter: 'all', sortBy: 'default',
-  series: [{ id: 's1', name: 'コナンランド ポストカード 2026', memo: '', keepCount: 2, cards: [] }],
+  currentSeriesId: 's1', multiSeriesIds: ['s1'], multiCols: null, mode: 'own', locked: false, filter: 'all', sortBy: 'default',
+  series: [{ id: 's1', name: 'コナンランド ポストカード 2026', memo: '', keepCount: 2, cols: 3, cards: [] }],
   presets: [{
     id: 'p_conan', name: '名探偵コナン（サンプル）',
     items: [
@@ -72,6 +72,35 @@ function getCurrentSeries() {
   return appData.series[0];
 }
 
+function getActiveCols() {
+  if (isMultiMode()) {
+    if (appData.multiCols) return Math.max(2, Math.min(6, Number(appData.multiCols) || 3));
+    var selected = appData.series.filter(function(s) { return appData.multiSeriesIds.indexOf(s.id) !== -1; });
+    if (selected.length === 0) return 3;
+    var minCols = 6;
+    for (var i = 0; i < selected.length; i++) {
+      var c = Math.max(2, Math.min(6, Number(selected[i].cols) || 3));
+      if (c < minCols) minCols = c;
+    }
+    return minCols;
+  }
+  var cur = getCurrentSeries();
+  return Math.max(2, Math.min(6, Number(cur.cols) || 3));
+}
+
+function onColsChange() {
+  var sel = document.getElementById('cols-select');
+  if (!sel) return;
+  var val = Math.max(2, Math.min(6, parseInt(sel.value, 10) || 3));
+  if (isMultiMode()) {
+    appData.multiCols = val;
+  } else {
+    getCurrentSeries().cols = val;
+  }
+  saveData();
+  renderCards();
+}
+
 function renderAll() {
   var sel = document.getElementById('series-select'); sel.innerHTML = '';
   for (var i = 0; i < appData.series.length; i++) {
@@ -104,6 +133,8 @@ function renderAll() {
   document.getElementById('trade-bar').className = appData.mode === 'trade' ? 'show' : '';
   document.getElementById('lock-btn').textContent = appData.locked ? '🔒 ロック中' : '🔓 編集可';
   document.getElementById('sort-select').value = appData.sortBy || 'default';
+  var colsSel = document.getElementById('cols-select');
+  if (colsSel) colsSel.value = String(getActiveCols());
   ['all', 'has', 'miss'].forEach(function(f) {
     document.getElementById('pill-' + f).className = 'pill' + (appData.filter === f ? ' active' : '');
   });
@@ -111,7 +142,12 @@ function renderAll() {
 }
 
 function renderCards() {
-  var grid = document.getElementById('card-grid'); grid.innerHTML = '';
+  var grid = document.getElementById('card-grid');
+  var activeCols = getActiveCols();
+  grid.style.setProperty('--grid-cols', String(activeCols));
+  var colsSel = document.getElementById('cols-select');
+  if (colsSel) colsSel.value = String(activeCols);
+  grid.innerHTML = '';
   var q = document.getElementById('search-input').value.trim().toLowerCase();
   var tradeOnly = document.getElementById('trade-only-filter').checked;
   var multi = isMultiMode();
@@ -186,10 +222,13 @@ function renderCards() {
     var imgWrap = document.createElement('div'); imgWrap.className = 'card-img-wrap';
     (function(sid, cid) { imgWrap.onclick = function() { openCardModal(sid, cid); }; })(ser.id, card.id);
     var img = document.createElement('img'); img.src = card.img || makePlaceholderImg(idx + 1); imgWrap.appendChild(img);
-    var noSpan = document.createElement('span'); noSpan.className = 'card-no';
-    noSpan.textContent = multi ? (ser.name.slice(0, 6) + ' #' + (idx + 1)) : ('#' + (idx + 1));
-    imgWrap.appendChild(noSpan);
-    if (card.memo) { var mDot = document.createElement('span'); mDot.className = 'memo-dot'; mDot.textContent = '📝'; imgWrap.appendChild(mDot); }
+
+    var titleOverlay = document.createElement('div');
+    titleOverlay.className = 'card-title-overlay';
+    var dispName = card.name || ('No.' + (idx + 1));
+    titleOverlay.textContent = multi ? ('[' + ser.name.slice(0, 5) + '] ' + dispName) : dispName;
+    imgWrap.appendChild(titleOverlay);
+
     if (appData.mode === 'own') {
       if (cardQty > 0) { var bOwn = document.createElement('span'); bOwn.className = 'badge'; bOwn.textContent = cardQty + '枚'; imgWrap.appendChild(bOwn); }
     } else {
@@ -197,19 +236,27 @@ function renderCards() {
       if (card.want) { var bWant = document.createElement('span'); bWant.className = 'badge want'; bWant.textContent = '求'; imgWrap.appendChild(bWant); }
     }
 
-    var body = document.createElement('div'); body.className = 'card-body';
-    var nameDiv = document.createElement('div'); nameDiv.className = 'card-name'; nameDiv.textContent = card.name || ('No.' + (idx + 1));
-    (function(sid, cid) { nameDiv.onclick = function() { openCardModal(sid, cid); }; })(ser.id, card.id);
-    body.appendChild(nameDiv);
-
     var ctrls = document.createElement('div'); ctrls.className = 'card-controls';
     var btnMinus = document.createElement('button'); btnMinus.type = 'button'; btnMinus.className = 'qty-btn'; btnMinus.textContent = '－'; btnMinus.disabled = appData.locked || cardQty <= 0;
     (function(sid, cid) { btnMinus.onclick = function() { adjustQty(sid, cid, -1); }; })(ser.id, card.id);
     var valSpan = document.createElement('span'); valSpan.className = 'qty-val'; valSpan.textContent = cardQty;
     var btnPlus = document.createElement('button'); btnPlus.type = 'button'; btnPlus.className = 'qty-btn'; btnPlus.textContent = '＋'; btnPlus.disabled = appData.locked;
     (function(sid, cid) { btnPlus.onclick = function() { adjustQty(sid, cid, 1); }; })(ser.id, card.id);
-    ctrls.appendChild(btnMinus); ctrls.appendChild(valSpan); ctrls.appendChild(btnPlus);
-    body.appendChild(ctrls); div.appendChild(imgWrap); div.appendChild(body); grid.appendChild(div);
+
+    ctrls.appendChild(btnMinus);
+    ctrls.appendChild(valSpan);
+    ctrls.appendChild(btnPlus);
+    if (card.memo && card.memo.trim()) {
+      var mTag = document.createElement('span');
+      mTag.className = 'memo-tag';
+      mTag.textContent = '📝';
+      mTag.title = card.memo;
+      ctrls.appendChild(mTag);
+    }
+
+    div.appendChild(imgWrap);
+    div.appendChild(ctrls);
+    grid.appendChild(div);
   }
 
   document.getElementById('stats-text').textContent = '全' + totalTypes + '種 / 所持' + ownedTypes + '種 (計' + totalQty + '枚)';
@@ -243,6 +290,7 @@ function adjustQty(seriesId, cardId, delta) {
 
 function onSeriesChange() {
   appData.currentSeriesId = document.getElementById('series-select').value;
+  if (isMultiMode()) appData.multiCols = null;
   saveData(); renderAll();
   if (isMultiMode()) openMultiSeriesModal();
 }

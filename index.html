@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>コレクション管理</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=19">
 </head>
 <body>
 
@@ -34,7 +34,7 @@
       <input type="text" id="search-input" placeholder="表示名・検索ワード・メモで検索..." oninput="renderCards()">
       <button type="button" id="clear-search" onclick="clearSearch()">✕</button>
     </div>
-    <select id="sort-select" onchange="onSortChange()" style="padding:6px;font-size:12px;max-width:125px;">
+    <select id="sort-select" onchange="onSortChange()" style="padding:6px;font-size:12px;max-width:118px;">
       <option value="default">登録順 (No.)</option>
       <option value="qty_desc">枚数が多い順</option>
       <option value="miss_first">未所持優先</option>
@@ -45,10 +45,19 @@
 
 <div class="stats-bar">
   <span id="stats-text">全0種 / 所持0種 (計0枚)</span>
-  <div class="filter-pills">
-    <button type="button" class="pill active" id="pill-all" onclick="setFilter('all')">すべて</button>
-    <button type="button" class="pill" id="pill-has" onclick="setFilter('has')">所持のみ</button>
-    <button type="button" class="pill" id="pill-miss" onclick="setFilter('miss')">未所持のみ</button>
+  <div style="display:flex;align-items:center;gap:4px;margin-left:auto;">
+    <select id="cols-select" onchange="onColsChange()" style="padding:3px 6px;font-size:11px;width:auto;font-weight:700;">
+      <option value="2">2列</option>
+      <option value="3" selected>3列</option>
+      <option value="4">4列</option>
+      <option value="5">5列</option>
+      <option value="6">6列</option>
+    </select>
+    <div class="filter-pills">
+      <button type="button" class="pill active" id="pill-all" onclick="setFilter('all')">すべて</button>
+      <button type="button" class="pill" id="pill-has" onclick="setFilter('has')">所持のみ</button>
+      <button type="button" class="pill" id="pill-miss" onclick="setFilter('miss')">未所持のみ</button>
+    </div>
   </div>
 </div>
 
@@ -259,8 +268,8 @@
   </div>
 </div>
 
-<script src="app.js?v=18"></script>
-<script src="modals.js?v=18"></script>
+<script src="app.js?v=19"></script>
+<script src="modals.js?v=19"></script>
 <script>
 loadData();
 renderAll();
