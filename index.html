@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>ポスカ・紙類コレクション管理 v14</title>
+<title>コレクション管理</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -11,6 +11,7 @@
 <div id="status-bar">起動確認中...</div>
 
 <header>
+  <div style="font-size:15px;font-weight:700;margin-bottom:6px;color:var(--text);">コレクション管理</div>
   <div class="row">
     <select id="series-select" onchange="onSeriesChange()"></select>
     <button type="button" id="multi-select-btn" class="btn-sm" onclick="openMultiSeriesModal()" style="display:none;">対象選択</button>
@@ -103,7 +104,10 @@
     <div class="modal-body">
       <div class="field">
         <label>プリセットから候補を呼び出し（タップで自動入力）</label>
-        <select id="card-preset-select" onchange="renderPresetChips()"></select>
+        <div style="display:flex;gap:6px;">
+          <select id="card-preset-select" onchange="renderPresetChips()" style="flex:1;"></select>
+          <button type="button" class="btn-sm btn-primary" onclick="addCurrentCardToPreset()">＋ プリセットへ追加</button>
+        </div>
         <div id="preset-chips" class="chip-wrap"></div>
       </div>
       <div class="field">
@@ -153,17 +157,23 @@
   <div class="modal">
     <div class="modal-header"><span>一覧画像の取り込み・分割</span><button type="button" class="btn-sm" onclick="closeModal('modal-split')">✕</button></div>
     <div class="modal-body">
-      <input type="file" id="split-file-input" accept="image/*" onchange="loadSplitImage(event)">
-      <div id="split-canvas-wrap"><canvas id="split-canvas"></canvas></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+        <input type="file" id="split-file-input" accept="image/*" onchange="loadSplitImage(event)" style="flex:1;min-width:160px;">
+        <span id="split-img-size" style="font-size:11px;color:var(--muted);font-weight:700;"></span>
+      </div>
+      <div id="split-canvas-wrap" style="position:relative;cursor:zoom-in;" onclick="openSplitZoom()">
+        <canvas id="split-canvas"></canvas>
+        <span id="split-zoom-hint" style="display:none;position:absolute;bottom:6px;right:6px;background:rgba(0,0,0,0.68);color:#fff;font-size:11px;padding:2px 6px;border-radius:4px;">🔍 タップで拡大確認</span>
+      </div>
       <div class="grid-2">
         <div class="field"><label>横の列数 (Cols)</label><input type="number" id="sp-cols" value="6" min="1" max="20" oninput="drawSplitPreview()"></div>
         <div class="field"><label>縦の行数 (Rows)</label><input type="number" id="sp-rows" value="6" min="1" max="20" oninput="drawSplitPreview()"></div>
-        <div class="field"><label>左余白 (%)</label><input type="number" id="sp-left" value="0" min="0" max="45" step="0.5" oninput="drawSplitPreview()"></div>
-        <div class="field"><label>右余白 (%)</label><input type="number" id="sp-right" value="0" min="0" max="45" step="0.5" oninput="drawSplitPreview()"></div>
-        <div class="field"><label>上余白 (%)</label><input type="number" id="sp-top" value="0" min="0" max="45" step="0.5" oninput="drawSplitPreview()"></div>
-        <div class="field"><label>下余白 (%)</label><input type="number" id="sp-bottom" value="0" min="0" max="45" step="0.5" oninput="drawSplitPreview()"></div>
-        <div class="field"><label>横スキマ (%)</label><input type="number" id="sp-gapx" value="0" min="0" max="20" step="0.5" oninput="drawSplitPreview()"></div>
-        <div class="field"><label>縦スキマ (%)</label><input type="number" id="sp-gapy" value="0" min="0" max="20" step="0.5" oninput="drawSplitPreview()"></div>
+        <div class="field"><label>左余白 (px)</label><input type="number" id="sp-left" value="0" min="0" step="1" oninput="drawSplitPreview()"></div>
+        <div class="field"><label>右余白 (px)</label><input type="number" id="sp-right" value="0" min="0" step="1" oninput="drawSplitPreview()"></div>
+        <div class="field"><label>上余白 (px)</label><input type="number" id="sp-top" value="0" min="0" step="1" oninput="drawSplitPreview()"></div>
+        <div class="field"><label>下余白 (px)</label><input type="number" id="sp-bottom" value="0" min="0" step="1" oninput="drawSplitPreview()"></div>
+        <div class="field"><label>横スキマ (px)</label><input type="number" id="sp-gapx" value="0" min="0" step="1" oninput="drawSplitPreview()"></div>
+        <div class="field"><label>縦スキマ (px)</label><input type="number" id="sp-gapy" value="0" min="0" step="1" oninput="drawSplitPreview()"></div>
       </div>
     </div>
     <div class="modal-footer"><button type="button" class="btn-sm" onclick="closeModal('modal-split')">閉じる</button><button type="button" class="btn-sm btn-primary" onclick="executeSplit()">分割して追加</button></div>
@@ -186,7 +196,6 @@
     <div class="modal-header"><span>作品別プリセット管理</span><button type="button" class="btn-sm" onclick="closeModal('modal-preset')">✕</button></div>
     <div class="modal-body">
       <div class="field"><label>現在のシリーズからプリセットを新規作成</label><div style="display:flex;gap:6px;"><input type="text" id="new-preset-name" placeholder="作品名（例：名探偵コナン）"><button type="button" class="btn-sm btn-primary" onclick="saveSeriesAsPreset()">登録</button></div></div>
-      <div class="field"><label>プリセットを現在のシリーズへ一括適用</label><div style="display:flex;gap:6px;"><select id="apply-preset-select"></select><button type="button" class="btn-sm btn-primary" onclick="applyPresetToSeries()">順番に反映</button></div></div>
       <div class="field"><label>登録済み作品プリセット一覧（「編集」で中身を変更可能）</label><div id="preset-list-area" style="display:flex;flex-direction:column;gap:6px;"></div></div>
     </div>
     <div class="modal-footer"><button type="button" class="btn-sm" onclick="closeModal('modal-preset')">閉じる</button></div>

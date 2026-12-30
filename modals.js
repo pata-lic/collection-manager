@@ -102,10 +102,47 @@ function setupCardFormUI(isNew, num, card, ser) {
   renderPresetChips(); openModal('modal-card');
 }
 
+function addCurrentCardToPreset() {
+  var pId = document.getElementById('card-preset-select').value;
+  var nameVal = document.getElementById('edit-card-name').value.trim();
+  if (!nameVal) { alert('プリセットに追加する「表示名」を入力してください。'); return; }
+  var als = [];
+  for (var a = 0; a < 10; a++) {
+    var v = document.getElementById('alias-in-' + a).value.trim();
+    if (v) als.push(v);
+  }
+  var preset = null;
+  for (var i = 0; i < appData.presets.length; i++) {
+    if (appData.presets[i].id === pId) { preset = appData.presets[i]; break; }
+  }
+  if (!preset) { alert('追加先のプリセットを選択してください。'); return; }
+
+  var existingIdx = -1;
+  for (var j = 0; j < preset.items.length; j++) {
+    if (preset.items[j].name === nameVal) { existingIdx = j; break; }
+  }
+  if (existingIdx !== -1) {
+    preset.items[existingIdx].aliases = als;
+    saveData(); renderPresetChips();
+    alert('プリセット「' + preset.name + '」の「' + nameVal + '」の検索ワードを更新しました。');
+  } else {
+    preset.items.push({ name: nameVal, aliases: als });
+    saveData(); renderPresetChips();
+    alert('プリセット「' + preset.name + '」に「' + nameVal + '」を追加しました。');
+  }
+}
+
 function openImageZoom() {
   var src = document.getElementById('edit-card-preview').src;
   if (!src) return;
   document.getElementById('zoom-image').src = src;
+  openModal('modal-zoom');
+}
+
+function openSplitZoom() {
+  if (!splitLoadedImg) return;
+  var canvas = document.getElementById('split-canvas');
+  document.getElementById('zoom-image').src = canvas.toDataURL('image/png');
   openModal('modal-zoom');
 }
 
@@ -218,34 +255,52 @@ function downloadCardImage() {
 function loadSplitImage(e) {
   var file = e.target.files[0]; if (!file) return;
   var reader = new FileReader();
-  reader.onload = function(ev) { var img = new Image(); img.onload = function() { splitLoadedImg = img; drawSplitPreview(); }; img.src = ev.target.result; };
+  reader.onload = function(ev) {
+    var img = new Image();
+    img.onload = function() {
+      splitLoadedImg = img;
+      document.getElementById('split-img-size').textContent = '元画像: ' + img.width + ' × ' + img.height + ' px';
+      document.getElementById('split-zoom-hint').style.display = 'block';
+      drawSplitPreview();
+    };
+    img.src = ev.target.result;
+  };
   reader.readAsDataURL(file);
 }
 function getSplitParams() {
   return {
     cols: Math.max(1, parseInt(document.getElementById('sp-cols').value, 10) || 1),
     rows: Math.max(1, parseInt(document.getElementById('sp-rows').value, 10) || 1),
-    left: parseFloat(document.getElementById('sp-left').value) || 0, right: parseFloat(document.getElementById('sp-right').value) || 0,
-    top: parseFloat(document.getElementById('sp-top').value) || 0, bottom: parseFloat(document.getElementById('sp-bottom').value) || 0,
-    gapX: parseFloat(document.getElementById('sp-gapx').value) || 0, gapY: parseFloat(document.getElementById('sp-gapy').value) || 0
+    left: Math.max(0, parseFloat(document.getElementById('sp-left').value) || 0),
+    right: Math.max(0, parseFloat(document.getElementById('sp-right').value) || 0),
+    top: Math.max(0, parseFloat(document.getElementById('sp-top').value) || 0),
+    bottom: Math.max(0, parseFloat(document.getElementById('sp-bottom').value) || 0),
+    gapX: Math.max(0, parseFloat(document.getElementById('sp-gapx').value) || 0),
+    gapY: Math.max(0, parseFloat(document.getElementById('sp-gapy').value) || 0)
   };
 }
 function drawSplitPreview() {
   if (!splitLoadedImg) return;
-  var canvas = document.getElementById('split-canvas'), scale = Math.min(1, 600 / splitLoadedImg.width);
+  var canvas = document.getElementById('split-canvas'), scale = Math.min(1, 1000 / splitLoadedImg.width);
   canvas.width = Math.round(splitLoadedImg.width * scale); canvas.height = Math.round(splitLoadedImg.height * scale);
   var ctx = canvas.getContext('2d'); ctx.drawImage(splitLoadedImg, 0, 0, canvas.width, canvas.height);
-  var p = getSplitParams(), W = canvas.width, H = canvas.height;
-  var x0 = W * (p.left / 100), y0 = H * (p.top / 100), availW = W * (1 - (p.left + p.right) / 100), availH = H * (1 - (p.top + p.bottom) / 100);
-  var gx = W * (p.gapX / 100), gy = H * (p.gapY / 100), cellW = (availW - gx * (p.cols - 1)) / p.cols, cellH = (availH - gy * (p.rows - 1)) / p.rows;
-  ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2;
+  var p = getSplitParams();
+  var x0 = p.left * scale, y0 = p.top * scale;
+  var availW = (splitLoadedImg.width - p.left - p.right) * scale;
+  var availH = (splitLoadedImg.height - p.top - p.bottom) * scale;
+  var gx = p.gapX * scale, gy = p.gapY * scale;
+  var cellW = (availW - gx * (p.cols - 1)) / p.cols;
+  var cellH = (availH - gy * (p.rows - 1)) / p.rows;
+  if (cellW <= 0 || cellH <= 0) return;
+  ctx.strokeStyle = '#ef4444'; ctx.lineWidth = Math.max(2, Math.round(2 * scale));
   for (var r = 0; r < p.rows; r++) for (var c = 0; c < p.cols; c++) ctx.strokeRect(x0 + c * (cellW + gx), y0 + r * (cellH + gy), cellW, cellH);
 }
 function executeSplit() {
   if (!splitLoadedImg) { alert('先に画像ファイルを選択してください。'); return; }
   var p = getSplitParams(), W = splitLoadedImg.width, H = splitLoadedImg.height;
-  var x0 = W * (p.left / 100), y0 = H * (p.top / 100), availW = W * (1 - (p.left + p.right) / 100), availH = H * (1 - (p.top + p.bottom) / 100);
-  var gx = W * (p.gapX / 100), gy = H * (p.gapY / 100), cellW = (availW - gx * (p.cols - 1)) / p.cols, cellH = (availH - gy * (p.rows - 1)) / p.rows;
+  var x0 = p.left, y0 = p.top, availW = W - p.left - p.right, availH = H - p.top - p.bottom;
+  var gx = p.gapX, gy = p.gapY, cellW = (availW - gx * (p.cols - 1)) / p.cols, cellH = (availH - gy * (p.rows - 1)) / p.rows;
+  if (cellW <= 1 || cellH <= 1) { alert('余白やスキマのピクセル数が画像サイズを超えています。数値を小さくしてください。'); return; }
   var cur = getCurrentSeries(), targetW = 240, targetH = Math.max(60, Math.round(targetW * (cellH / cellW)));
   var off = document.createElement('canvas'); off.width = targetW; off.height = targetH;
   var octx = off.getContext('2d');
@@ -273,8 +328,6 @@ function applyBulkNames() {
 }
 
 function openPresetModal() {
-  var sel = document.getElementById('apply-preset-select'); sel.innerHTML = '';
-  for (var i = 0; i < appData.presets.length; i++) { var opt = document.createElement('option'); opt.value = appData.presets[i].id; opt.textContent = appData.presets[i].name; sel.appendChild(opt); }
   var list = document.getElementById('preset-list-area'); list.innerHTML = '';
   for (var j = 0; j < appData.presets.length; j++) {
     var pr = appData.presets[j], row = document.createElement('div');
@@ -367,17 +420,6 @@ function saveSeriesAsPreset() {
   for (var i = 0; i < cur.cards.length; i++) items.push({ name: cur.cards[i].name || ('No.' + (i + 1)), aliases: (cur.cards[i].aliases || []).slice(0, 10) });
   appData.presets.push({ id: 'p_' + Date.now(), name: pName, items: items });
   document.getElementById('new-preset-name').value = ''; saveData(); openPresetModal();
-}
-function applyPresetToSeries() {
-  var pid = document.getElementById('apply-preset-select').value, preset = null;
-  for (var i = 0; i < appData.presets.length; i++) { if (appData.presets[i].id === pid) { preset = appData.presets[i]; break; } }
-  if (!preset) return;
-  var cur = getCurrentSeries();
-  for (var j = 0; j < preset.items.length; j++) {
-    if (j >= cur.cards.length) break;
-    cur.cards[j].name = preset.items[j].name; cur.cards[j].aliases = (preset.items[j].aliases || []).slice(0, 10);
-  }
-  saveData(); closeModal('modal-preset'); renderCards();
 }
 function exportBackup() {
   var blob = new Blob([JSON.stringify(appData)], { type: 'text/plain;charset=utf-8' });
