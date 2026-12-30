@@ -1,7 +1,7 @@
 var STORAGE_KEY = 'postcard_manager_data_v4';
 var MULTI_ID = '__MULTI__';
 var appData = {
-  currentSeriesId: 's1', multiSeriesIds: ['s1'], mode: 'own', locked: false, filter: 'all',
+  currentSeriesId: 's1', multiSeriesIds: ['s1'], mode: 'own', locked: false, filter: 'all', sortBy: 'default',
   series: [{ id: 's1', name: 'コナンランド ポストカード 2026', memo: '', keepCount: 2, cards: [] }],
   presets: [{
     id: 'p_conan', name: '名探偵コナン（サンプル）',
@@ -44,6 +44,7 @@ function loadData() {
       if (parsed && Array.isArray(parsed.series) && parsed.series.length > 0) appData = parsed;
     }
     if (!Array.isArray(appData.multiSeriesIds)) appData.multiSeriesIds = appData.series.map(function(s) { return s.id; });
+    if (!appData.sortBy) appData.sortBy = 'default';
     setStatus('準備完了 (自動保存有効)', true);
   } catch (e) { setStatus('準備完了 (一時メモリモード)', true); }
 }
@@ -102,6 +103,7 @@ function renderAll() {
   document.getElementById('tab-trade').className = 'mode-tab' + (appData.mode === 'trade' ? ' active' : '');
   document.getElementById('trade-bar').className = appData.mode === 'trade' ? 'show' : '';
   document.getElementById('lock-btn').textContent = appData.locked ? '🔒 ロック中' : '🔓 編集可';
+  document.getElementById('sort-select').value = appData.sortBy || 'default';
   ['all', 'has', 'miss'].forEach(function(f) {
     document.getElementById('pill-' + f).className = 'pill' + (appData.filter === f ? ' active' : '');
   });
@@ -113,69 +115,106 @@ function renderCards() {
   var q = document.getElementById('search-input').value.trim().toLowerCase();
   var tradeOnly = document.getElementById('trade-only-filter').checked;
   var multi = isMultiMode();
+  var sortEl = document.getElementById('sort-select');
+  var sortBy = (sortEl && sortEl.value) ? sortEl.value : (appData.sortBy || 'default');
+  appData.sortBy = sortBy;
 
   var targetSeriesList = multi
     ? appData.series.filter(function(s) { return appData.multiSeriesIds.indexOf(s.id) !== -1; })
     : [getCurrentSeries()];
 
-  var totalTypes = 0, ownedTypes = 0, totalQty = 0, shown = 0;
+  var totalTypes = 0, ownedTypes = 0, totalQty = 0;
+  var itemsToShow = [];
 
   for (var sIdx = 0; sIdx < targetSeriesList.length; sIdx++) {
     var ser = targetSeriesList[sIdx];
     var keep = multi ? (parseInt(document.getElementById('keep-count').value, 10) || 0) : ((typeof ser.keepCount === 'number') ? ser.keepCount : 2);
     totalTypes += ser.cards.length;
     for (var k = 0; k < ser.cards.length; k++) {
-      if (ser.cards[k].qty > 0) ownedTypes++;
-      totalQty += ser.cards[k].qty;
+      var qNum = Number(ser.cards[k].qty) || 0;
+      if (qNum > 0) ownedTypes++;
+      totalQty += qNum;
     }
 
     for (var idx = 0; idx < ser.cards.length; idx++) {
-      var card = ser.cards[idx], surplus = Math.max(0, card.qty - keep);
-      if (appData.filter === 'has' && card.qty <= 0) continue;
-      if (appData.filter === 'miss' && card.qty > 0) continue;
+      var card = ser.cards[idx];
+      var cardQty = Number(card.qty) || 0;
+      var surplus = Math.max(0, cardQty - keep);
+      if (appData.filter === 'has' && cardQty <= 0) continue;
+      if (appData.filter === 'miss' && cardQty > 0) continue;
       if (appData.mode === 'trade' && tradeOnly && surplus <= 0 && !card.want) continue;
       if (q) {
         var hay = [card.name || '', card.memo || '', multi ? ser.name : ''].concat(card.aliases || []).join(' ').toLowerCase();
         if (hay.indexOf(q) === -1) continue;
       }
-      shown++;
-      var isGray = (appData.mode === 'own') ? (card.qty <= 0) : (surplus <= 0);
-      var div = document.createElement('div');
-      div.className = 'card' + (isGray ? ' gray' : '') + (card.want ? ' is-want' : '');
-
-      var imgWrap = document.createElement('div'); imgWrap.className = 'card-img-wrap';
-      (function(sid, cid) { imgWrap.onclick = function() { openCardModal(sid, cid); }; })(ser.id, card.id);
-      var img = document.createElement('img'); img.src = card.img || makePlaceholderImg(idx + 1); imgWrap.appendChild(img);
-      var noSpan = document.createElement('span'); noSpan.className = 'card-no';
-      noSpan.textContent = multi ? (ser.name.slice(0, 6) + ' #' + (idx + 1)) : ('#' + (idx + 1));
-      imgWrap.appendChild(noSpan);
-      if (card.memo) { var mDot = document.createElement('span'); mDot.className = 'memo-dot'; mDot.textContent = '📝'; imgWrap.appendChild(mDot); }
-      if (appData.mode === 'own') {
-        if (card.qty > 0) { var bOwn = document.createElement('span'); bOwn.className = 'badge'; bOwn.textContent = card.qty + '枚'; imgWrap.appendChild(bOwn); }
-      } else {
-        if (surplus > 0) { var bGive = document.createElement('span'); bGive.className = 'badge give'; bGive.textContent = '譲 ' + surplus; imgWrap.appendChild(bGive); }
-        if (card.want) { var bWant = document.createElement('span'); bWant.className = 'badge want'; bWant.textContent = '求'; imgWrap.appendChild(bWant); }
-      }
-
-      var body = document.createElement('div'); body.className = 'card-body';
-      var nameDiv = document.createElement('div'); nameDiv.className = 'card-name'; nameDiv.textContent = card.name || ('No.' + (idx + 1));
-      (function(sid, cid) { nameDiv.onclick = function() { openCardModal(sid, cid); }; })(ser.id, card.id);
-      body.appendChild(nameDiv);
-
-      var ctrls = document.createElement('div'); ctrls.className = 'card-controls';
-      var btnMinus = document.createElement('button'); btnMinus.type = 'button'; btnMinus.className = 'qty-btn'; btnMinus.textContent = '－'; btnMinus.disabled = appData.locked || card.qty <= 0;
-      (function(sid, cid) { btnMinus.onclick = function() { adjustQty(sid, cid, -1); }; })(ser.id, card.id);
-      var valSpan = document.createElement('span'); valSpan.className = 'qty-val'; valSpan.textContent = card.qty;
-      var btnPlus = document.createElement('button'); btnPlus.type = 'button'; btnPlus.className = 'qty-btn'; btnPlus.textContent = '＋'; btnPlus.disabled = appData.locked;
-      (function(sid, cid) { btnPlus.onclick = function() { adjustQty(sid, cid, 1); }; })(ser.id, card.id);
-      ctrls.appendChild(btnMinus); ctrls.appendChild(valSpan); ctrls.appendChild(btnPlus);
-      body.appendChild(ctrls); div.appendChild(imgWrap); div.appendChild(body); grid.appendChild(div);
+      itemsToShow.push({ ser: ser, card: card, cardQty: cardQty, origIdx: idx, surplus: surplus, order: itemsToShow.length });
     }
+  }
+
+  if (sortBy !== 'default') {
+    itemsToShow.sort(function(a, b) {
+      if (sortBy === 'qty_desc') {
+        var valA = (appData.mode === 'trade') ? a.surplus : a.cardQty;
+        var valB = (appData.mode === 'trade') ? b.surplus : b.cardQty;
+        if (valB !== valA) return valB - valA;
+        if (b.cardQty !== a.cardQty) return b.cardQty - a.cardQty;
+        return a.order - b.order;
+      }
+      if (sortBy === 'miss_first') {
+        var aMiss = (appData.mode === 'trade') ? (a.surplus <= 0 ? 0 : 1) : (a.cardQty <= 0 ? 0 : 1);
+        var bMiss = (appData.mode === 'trade') ? (b.surplus <= 0 ? 0 : 1) : (b.cardQty <= 0 ? 0 : 1);
+        if (aMiss !== bMiss) return aMiss - bMiss;
+        return a.order - b.order;
+      }
+      if (sortBy === 'name_asc') {
+        var na = String(a.card.name || ('No.' + (a.origIdx + 1)));
+        var nb = String(b.card.name || ('No.' + (b.origIdx + 1)));
+        if (na < nb) return -1;
+        if (na > nb) return 1;
+        return a.order - b.order;
+      }
+      return a.order - b.order;
+    });
+  }
+
+  for (var m = 0; m < itemsToShow.length; m++) {
+    var item = itemsToShow[m], ser = item.ser, card = item.card, idx = item.origIdx, surplus = item.surplus, cardQty = item.cardQty;
+    var isGray = (appData.mode === 'own') ? (cardQty <= 0) : (surplus <= 0);
+    var div = document.createElement('div');
+    div.className = 'card' + (isGray ? ' gray' : '') + (card.want ? ' is-want' : '');
+
+    var imgWrap = document.createElement('div'); imgWrap.className = 'card-img-wrap';
+    (function(sid, cid) { imgWrap.onclick = function() { openCardModal(sid, cid); }; })(ser.id, card.id);
+    var img = document.createElement('img'); img.src = card.img || makePlaceholderImg(idx + 1); imgWrap.appendChild(img);
+    var noSpan = document.createElement('span'); noSpan.className = 'card-no';
+    noSpan.textContent = multi ? (ser.name.slice(0, 6) + ' #' + (idx + 1)) : ('#' + (idx + 1));
+    imgWrap.appendChild(noSpan);
+    if (card.memo) { var mDot = document.createElement('span'); mDot.className = 'memo-dot'; mDot.textContent = '📝'; imgWrap.appendChild(mDot); }
+    if (appData.mode === 'own') {
+      if (cardQty > 0) { var bOwn = document.createElement('span'); bOwn.className = 'badge'; bOwn.textContent = cardQty + '枚'; imgWrap.appendChild(bOwn); }
+    } else {
+      if (surplus > 0) { var bGive = document.createElement('span'); bGive.className = 'badge give'; bGive.textContent = '譲 ' + surplus; imgWrap.appendChild(bGive); }
+      if (card.want) { var bWant = document.createElement('span'); bWant.className = 'badge want'; bWant.textContent = '求'; imgWrap.appendChild(bWant); }
+    }
+
+    var body = document.createElement('div'); body.className = 'card-body';
+    var nameDiv = document.createElement('div'); nameDiv.className = 'card-name'; nameDiv.textContent = card.name || ('No.' + (idx + 1));
+    (function(sid, cid) { nameDiv.onclick = function() { openCardModal(sid, cid); }; })(ser.id, card.id);
+    body.appendChild(nameDiv);
+
+    var ctrls = document.createElement('div'); ctrls.className = 'card-controls';
+    var btnMinus = document.createElement('button'); btnMinus.type = 'button'; btnMinus.className = 'qty-btn'; btnMinus.textContent = '－'; btnMinus.disabled = appData.locked || cardQty <= 0;
+    (function(sid, cid) { btnMinus.onclick = function() { adjustQty(sid, cid, -1); }; })(ser.id, card.id);
+    var valSpan = document.createElement('span'); valSpan.className = 'qty-val'; valSpan.textContent = cardQty;
+    var btnPlus = document.createElement('button'); btnPlus.type = 'button'; btnPlus.className = 'qty-btn'; btnPlus.textContent = '＋'; btnPlus.disabled = appData.locked;
+    (function(sid, cid) { btnPlus.onclick = function() { adjustQty(sid, cid, 1); }; })(ser.id, card.id);
+    ctrls.appendChild(btnMinus); ctrls.appendChild(valSpan); ctrls.appendChild(btnPlus);
+    body.appendChild(ctrls); div.appendChild(imgWrap); div.appendChild(body); grid.appendChild(div);
   }
 
   document.getElementById('stats-text').textContent = '全' + totalTypes + '種 / 所持' + ownedTypes + '種 (計' + totalQty + '枚)';
 
-  if (shown === 0) {
+  if (itemsToShow.length === 0) {
     var empty = document.createElement('div'); empty.className = 'empty-state';
     if (multi && targetSeriesList.length === 0) {
       empty.innerHTML = '表示するシリーズが選択されていません。<br>上の<b>「対象選択」</b>ボタンからシリーズにチェックを入れてください。';
@@ -198,7 +237,7 @@ function makePlaceholderImg(num) {
 function adjustQty(seriesId, cardId, delta) {
   if (appData.locked) return;
   var ser = getSeriesById(seriesId);
-  for (var i = 0; i < ser.cards.length; i++) { if (ser.cards[i].id === cardId) { ser.cards[i].qty = Math.max(0, ser.cards[i].qty + delta); break; } }
+  for (var i = 0; i < ser.cards.length; i++) { if (ser.cards[i].id === cardId) { ser.cards[i].qty = Math.max(0, (Number(ser.cards[i].qty) || 0) + delta); break; } }
   saveData(); renderCards();
 }
 
@@ -206,6 +245,11 @@ function onSeriesChange() {
   appData.currentSeriesId = document.getElementById('series-select').value;
   saveData(); renderAll();
   if (isMultiMode()) openMultiSeriesModal();
+}
+
+function onSortChange() {
+  appData.sortBy = document.getElementById('sort-select').value;
+  saveData(); renderCards();
 }
 
 function setMode(m) { appData.mode = m; saveData(); renderAll(); }
