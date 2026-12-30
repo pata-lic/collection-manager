@@ -1,3 +1,5 @@
+var currentZoomScale = 1.0;
+
 function openMultiSeriesModal() {
   var list = document.getElementById('multi-series-list'); list.innerHTML = '';
   for (var i = 0; i < appData.series.length; i++) {
@@ -140,19 +142,48 @@ function addCurrentCardToPreset() {
   }
 }
 
+function showZoomWithSrc(src, initialScale) {
+  var zImg = document.getElementById('zoom-image');
+  zImg.onload = function() {
+    currentZoomScale = initialScale || 1.0;
+    applyZoomScale();
+  };
+  zImg.src = src;
+  openModal('modal-zoom');
+}
+
+function applyZoomScale() {
+  var zImg = document.getElementById('zoom-image');
+  var box = document.getElementById('zoom-scroll-area');
+  if (!zImg || !zImg.naturalWidth) return;
+  var fitW = Math.max(200, (box.clientWidth || window.innerWidth * 0.9) - 8);
+  var targetW = Math.round(fitW * currentZoomScale);
+  zImg.style.width = targetW + 'px';
+  zImg.style.height = 'auto';
+  document.getElementById('zoom-scale-label').textContent = Math.round(currentZoomScale * 100) + '%';
+}
+
+function changeZoomScale(delta) {
+  currentZoomScale = Math.max(0.5, Math.min(5.0, currentZoomScale + delta));
+  applyZoomScale();
+}
+
+function resetZoomScale() {
+  currentZoomScale = 1.0;
+  applyZoomScale();
+}
+
 function openImageZoom() {
   var src = document.getElementById('edit-card-preview').src;
   if (!src) return;
-  document.getElementById('zoom-image').src = src;
-  openModal('modal-zoom');
+  showZoomWithSrc(src, 1.0);
 }
 
 function openSplitZoom() {
   if (!splitLoadedImg) { alert('先に一覧画像を選択してください。'); return; }
   var canvas = document.getElementById('split-canvas');
   try {
-    document.getElementById('zoom-image').src = canvas.toDataURL('image/png');
-    openModal('modal-zoom');
+    showZoomWithSrc(canvas.toDataURL('image/png'), 2.0);
   } catch (e) {
     alert('拡大プレビューの生成に失敗しました: ' + e.message);
   }
@@ -264,6 +295,16 @@ function downloadCardImage() {
   var a = document.createElement('a'); a.href = src; a.download = 'card_image.jpg'; a.click();
 }
 
+function toggleSplitStartRow() {
+  var radios = document.getElementsByName('split-mode');
+  var isReplace = false;
+  for (var i = 0; i < radios.length; i++) {
+    if (radios[i].checked && radios[i].value === 'replace') isReplace = true;
+  }
+  document.getElementById('split-start-row').style.display = isReplace ? 'flex' : 'none';
+  document.getElementById('split-exec-btn').textContent = isReplace ? '分割して差し替え' : '分割して追加';
+}
+
 function loadSplitImage(e) {
   var file = e.target.files[0]; if (!file) return;
   var reader = new FileReader();
@@ -326,15 +367,32 @@ function executeSplit() {
   var availW = W - p.left - p.right, availH = H - p.top - p.bottom;
   var cellW = (availW - p.gapX * (p.cols - 1)) / p.cols, cellH = (availH - p.gapY * (p.rows - 1)) / p.rows;
   if (cellW <= 1 || cellH <= 1) { alert('余白やスキマのピクセル数が原本サイズを超えています。数値を小さくしてください。'); return; }
+
+  var radios = document.getElementsByName('split-mode');
+  var isReplace = false;
+  for (var i = 0; i < radios.length; i++) {
+    if (radios[i].checked && radios[i].value === 'replace') isReplace = true;
+  }
+  var startIdx = Math.max(0, (parseInt(document.getElementById('sp-start-no').value, 10) || 1) - 1);
+
   var cur = getCurrentSeries(), targetW = 240, targetH = Math.max(60, Math.round(targetW * (cellH / cellW)));
   var off = document.createElement('canvas'); off.width = targetW; off.height = targetH;
   var octx = off.getContext('2d');
+  var slotIdx = startIdx;
+
   for (var r = 0; r < p.rows; r++) {
     for (var c = 0; c < p.cols; c++) {
       octx.clearRect(0, 0, targetW, targetH);
       octx.drawImage(splitLoadedImg, p.left + c * (cellW + p.gapX), p.top + r * (cellH + p.gapY), cellW, cellH, 0, 0, targetW, targetH);
-      var num = cur.cards.length + 1;
-      cur.cards.push({ id: 'c_' + Date.now() + '_' + r + '_' + c + '_' + Math.floor(Math.random() * 1000), name: 'No.' + num, aliases: [], qty: 0, want: false, memo: '', img: off.toDataURL('image/jpeg', 0.78) });
+      var dataUrl = off.toDataURL('image/jpeg', 0.78);
+      if (isReplace && slotIdx < cur.cards.length) {
+        cur.cards[slotIdx].img = dataUrl;
+        slotIdx++;
+      } else {
+        var num = cur.cards.length + 1;
+        cur.cards.push({ id: 'c_' + Date.now() + '_' + r + '_' + c + '_' + Math.floor(Math.random() * 1000), name: 'No.' + num, aliases: [], qty: 0, want: false, memo: '', img: dataUrl });
+        if (isReplace) slotIdx++;
+      }
     }
   }
   saveData(); closeModal('modal-split'); renderCards();

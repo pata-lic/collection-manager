@@ -146,10 +146,16 @@
   </div>
 </div>
 
-<div id="modal-zoom" class="modal-backdrop" style="z-index:80;background:rgba(0,0,0,0.88);" onclick="closeModal('modal-zoom')">
-  <div style="max-width:95vw;max-height:92vh;display:flex;flex-direction:column;align-items:center;gap:10px;">
-    <img id="zoom-image" src="" style="max-width:100%;max-height:82vh;object-fit:contain;border-radius:8px;box-shadow:0 4px 20px rgba(0,0,0,0.5);">
-    <button type="button" class="btn-sm" style="background:#fff;color:#111;padding:8px 18px;" onclick="closeModal('modal-zoom')">✕ 閉じる（画面タップでも閉じます）</button>
+<div id="modal-zoom" class="modal-backdrop" style="z-index:80;background:rgba(0,0,0,0.92);flex-direction:column;padding:10px;">
+  <div style="display:flex;gap:8px;align-items:center;justify-content:center;width:100%;margin-bottom:8px;flex-wrap:wrap;">
+    <button type="button" class="btn-sm" style="background:#fff;color:#111;font-weight:700;" onclick="changeZoomScale(-0.5)">－ 縮小</button>
+    <span id="zoom-scale-label" style="color:#fff;font-size:12px;font-weight:700;min-width:48px;text-align:center;">100%</span>
+    <button type="button" class="btn-sm" style="background:#fff;color:#111;font-weight:700;" onclick="changeZoomScale(0.5)">＋ 拡大</button>
+    <button type="button" class="btn-sm" style="background:#fff;color:#111;" onclick="resetZoomScale()">等倍</button>
+    <button type="button" class="btn-sm btn-danger" onclick="closeModal('modal-zoom')">✕ 閉じる</button>
+  </div>
+  <div id="zoom-scroll-area" style="width:95vw;height:82vh;overflow:auto;display:flex;align-items:flex-start;justify-content:flex-start;background:#111;border-radius:8px;">
+    <img id="zoom-image" src="" style="display:block;max-width:none;transform-origin:top left;">
   </div>
 </div>
 
@@ -176,8 +182,20 @@
         <div class="field"><label>横スキマ (原本px)</label><input type="number" id="sp-gapx" value="0" min="0" step="1" oninput="drawSplitPreview()"></div>
         <div class="field"><label>縦スキマ (原本px)</label><input type="number" id="sp-gapy" value="0" min="0" step="1" oninput="drawSplitPreview()"></div>
       </div>
+      <div class="field" style="background:#f3f4f6;padding:8px;border-radius:6px;">
+        <label style="margin-bottom:4px;">反映方法（既存カードへの画像差し替え対応）</label>
+        <div style="display:flex;gap:12px;font-size:12px;font-weight:700;margin-bottom:6px;">
+          <label style="display:flex;align-items:center;gap:4px;"><input type="radio" name="split-mode" value="append" checked onchange="toggleSplitStartRow()"> 末尾に新規追加</label>
+          <label style="display:flex;align-items:center;gap:4px;"><input type="radio" name="split-mode" value="replace" onchange="toggleSplitStartRow()"> 既存カードの画像を差し替え</label>
+        </div>
+        <div id="split-start-row" style="display:none;align-items:center;gap:6px;font-size:12px;">
+          <span>差し替え開始位置:</span>
+          <input type="number" id="sp-start-no" value="1" min="1" style="width:60px;padding:4px;">
+          <span>番目から順番に上書き（不足分は末尾追加）</span>
+        </div>
+      </div>
     </div>
-    <div class="modal-footer"><button type="button" class="btn-sm" onclick="closeModal('modal-split')">閉じる</button><button type="button" class="btn-sm btn-primary" onclick="executeSplit()">分割して追加</button></div>
+    <div class="modal-footer"><button type="button" class="btn-sm" onclick="closeModal('modal-split')">閉じる</button><button type="button" id="split-exec-btn" class="btn-sm btn-primary" onclick="executeSplit()">分割して追加</button></div>
   </div>
 </div>
 
@@ -241,8 +259,8 @@
   </div>
 </div>
 
-<script src="app.js?v=16"></script>
-<script src="modals.js?v=16"></script>
+<script src="app.js?v=17"></script>
+<script src="modals.js?v=17"></script>
 <script>
 loadData();
 renderAll();
