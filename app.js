@@ -569,9 +569,9 @@ function applyPresetToSeries() {
   saveData(); closeModal('modal-preset'); renderCards();
 }
 function exportBackup() {
-  var blob = new Blob([JSON.stringify(appData)], { type: 'application/json' });
+  var blob = new Blob([JSON.stringify(appData)], { type: 'text/plain;charset=utf-8' });
   var url = URL.createObjectURL(blob), a = document.createElement('a');
-  a.href = url; a.download = 'postcard_backup_' + new Date().toISOString().slice(0, 10) + '.json';
+  a.href = url; a.download = 'postcard_backup_' + new Date().toISOString().slice(0, 10) + '.txt';
   a.click(); URL.revokeObjectURL(url);
 }
 function importBackup(e) {
@@ -579,11 +579,25 @@ function importBackup(e) {
   var reader = new FileReader();
   reader.onload = function(ev) {
     try {
-      var parsed = JSON.parse(ev.target.result);
-      if (parsed && Array.isArray(parsed.series)) { appData = parsed; saveData(); closeModal('modal-backup'); renderAll(); alert('バックアップから復元しました。'); }
-    } catch (err) { alert('ファイルの読み込みに失敗しました。'); }
+      var text = String(ev.target.result || '').replace(/^\uFEFF/, '').trim();
+      if (!text) { alert('ファイルの中身が空です。'); return; }
+      var parsed = JSON.parse(text);
+      if (parsed && Array.isArray(parsed.series) && parsed.series.length > 0) {
+        appData = parsed;
+        if (!Array.isArray(appData.multiSeriesIds)) appData.multiSeriesIds = appData.series.map(function(s) { return s.id; });
+        saveData(); closeModal('modal-backup'); renderAll();
+        alert('バックアップから復元しました。');
+      } else {
+        alert('バックアップデータの形式が正しくありません。');
+      }
+    } catch (err) {
+      alert('読み込みエラー: ' + err.message);
+    } finally {
+      e.target.value = '';
+    }
   };
-  reader.readAsText(file);
+  reader.onerror = function() { alert('ファイルの読み取りに失敗しました。'); };
+  reader.readAsText(file, 'UTF-8');
 }
 
 loadData();
