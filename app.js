@@ -17,6 +17,7 @@ var appData = {
 };
 
 var editingCardId = null, editingCardSeriesId = null, tempCardImage = null, splitLoadedImg = null, editingPresetId = null, tempPresetItems = [], confirmCallback = null;
+var imgAspectCache = {};
 
 function askConfirm(title, msg, onYes) {
   document.getElementById('confirm-title').textContent = title;
@@ -141,6 +142,71 @@ function renderAll() {
   renderCards();
 }
 
+function updateGridAspectFromSamples(items) {
+  var grid = document.getElementById('card-grid');
+  var imgs = [];
+  for (var i = 0; i < items.length; i++) {
+    if (items[i].card.img && items[i].card.img.indexOf('data:image/') === 0) {
+      imgs.push(items[i].card.img);
+    }
+  }
+  if (imgs.length === 0) {
+    grid.style.setProperty('--grid-aspect', '3 / 4');
+    grid.style.setProperty('--grid-fit', 'cover');
+    grid.style.setProperty('--grid-pos', 'center center');
+    return;
+  }
+
+  var checkRatios = function(ratios) {
+    var hasPortrait = false, hasLandscape = false, sum = 0;
+    for (var j = 0; j < ratios.length; j++) {
+      var r = ratios[j];
+      if (r < 0.92) hasPortrait = true;
+      else if (r > 1.08) hasLandscape = true;
+      var clamped = Math.max(0.333, Math.min(3.0, r));
+      sum += clamped;
+    }
+    if (hasPortrait && hasLandscape) {
+      grid.style.setProperty('--grid-aspect', '1 / 1');
+      grid.style.setProperty('--grid-fit', 'contain');
+      grid.style.setProperty('--grid-pos', 'top left');
+    } else {
+      var avg = sum / ratios.length;
+      avg = Math.max(0.333, Math.min(3.0, avg));
+      grid.style.setProperty('--grid-aspect', avg.toFixed(3) + ' / 1');
+      grid.style.setProperty('--grid-fit', 'cover');
+      grid.style.setProperty('--grid-pos', 'center center');
+    }
+  };
+
+  var results = [];
+  var pending = 0;
+  for (var k = 0; k < imgs.length; k++) {
+    var src = imgs[k];
+    if (imgAspectCache[src]) {
+      results.push(imgAspectCache[src]);
+    } else {
+      pending++;
+      (function(s) {
+        var im = new Image();
+        im.onload = function() {
+          var ratio = (im.width && im.height) ? (im.width / im.height) : 0.75;
+          imgAspectCache[s] = ratio;
+          results.push(ratio);
+          pending--;
+          if (pending === 0 && results.length > 0) checkRatios(results);
+        };
+        im.onerror = function() {
+          pending--;
+          if (pending === 0 && results.length > 0) checkRatios(results);
+        };
+        im.src = s;
+      })(src);
+    }
+  }
+  if (results.length > 0) checkRatios(results);
+}
+
 function renderCards() {
   var grid = document.getElementById('card-grid');
   var activeCols = getActiveCols();
@@ -186,6 +252,8 @@ function renderCards() {
       itemsToShow.push({ ser: ser, card: card, cardQty: cardQty, origIdx: idx, surplus: surplus, order: itemsToShow.length });
     }
   }
+
+  updateGridAspectFromSamples(itemsToShow);
 
   if (sortBy !== 'default') {
     itemsToShow.sort(function(a, b) {
