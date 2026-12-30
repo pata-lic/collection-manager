@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>ポスカ・紙類コレクション管理 v10</title>
+<title>ポスカ・紙類コレクション管理 v14</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -30,9 +30,15 @@
   </div>
   <div class="row">
     <div class="search-wrap">
-      <input type="text" id="search-input" placeholder="正式名称・愛称・メモで検索..." oninput="renderCards()">
+      <input type="text" id="search-input" placeholder="表示名・検索ワード・メモで検索..." oninput="renderCards()">
       <button type="button" id="clear-search" onclick="clearSearch()">✕</button>
     </div>
+    <select id="sort-select" onchange="onSortChange()" style="padding:6px;font-size:12px;max-width:125px;">
+      <option value="default">登録順 (No.)</option>
+      <option value="qty_desc">枚数が多い順</option>
+      <option value="miss_first">未所持優先</option>
+      <option value="name_asc">名前順</option>
+    </select>
   </div>
 </header>
 
@@ -93,10 +99,25 @@
 
 <div id="modal-card" class="modal-backdrop">
   <div class="modal">
-    <div class="modal-header"><span id="card-modal-title">カード詳細・愛称設定</span><button type="button" class="btn-sm" onclick="closeModal('modal-card')">✕</button></div>
+    <div class="modal-header"><span id="card-modal-title">カード詳細・検索ワード設定</span><button type="button" class="btn-sm" onclick="closeModal('modal-card')">✕</button></div>
     <div class="modal-body">
+      <div class="field">
+        <label>プリセットから候補を呼び出し（タップで自動入力）</label>
+        <select id="card-preset-select" onchange="renderPresetChips()"></select>
+        <div id="preset-chips" class="chip-wrap"></div>
+      </div>
+      <div class="field">
+        <label>表示名</label>
+        <div style="display:flex;gap:6px;">
+          <input type="text" id="edit-card-name" placeholder="例：江戸川コナン" style="flex:1;">
+          <button type="button" class="btn-sm" onclick="webSearchCard()">🔍 名前で検索</button>
+        </div>
+      </div>
       <div style="display:flex;gap:10px;align-items:center;">
-        <img id="edit-card-preview" src="" style="width:72px;height:96px;object-fit:cover;border-radius:6px;background:#e5e7eb;">
+        <div style="position:relative;cursor:zoom-in;" onclick="openImageZoom()">
+          <img id="edit-card-preview" src="" style="width:76px;height:102px;object-fit:cover;border-radius:6px;background:#e5e7eb;display:block;">
+          <span style="position:absolute;bottom:3px;right:3px;background:rgba(0,0,0,0.65);color:#fff;font-size:10px;padding:1px 4px;border-radius:4px;">🔍拡大</span>
+        </div>
         <div style="flex:1;display:flex;flex-direction:column;gap:6px;">
           <div style="display:flex;align-items:center;gap:6px;">
             <span style="font-weight:700;">所持枚数:</span>
@@ -105,24 +126,26 @@
             <button type="button" class="qty-btn" onclick="changeModalQty(1)">＋</button>
           </div>
           <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--want);"><input type="checkbox" id="edit-card-want"> トレードで個別に「求（欲しい）」指定</label>
-          <div style="display:flex;gap:6px;">
-            <button type="button" class="btn-sm" onclick="webSearchCard()">🔍 名前で検索</button>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span style="font-size:12px;font-weight:700;">登録順(No.):</span>
+            <select id="edit-card-pos" style="padding:4px 6px;font-size:12px;"></select>
             <button type="button" class="btn-sm" onclick="downloadCardImage()">📥 画像保存</button>
           </div>
         </div>
       </div>
       <div class="field"><label id="card-img-label">個別画像の差し替え（任意）</label><input type="file" id="edit-card-file" accept="image/*" onchange="onSingleImageChange(event)"></div>
-      <div class="field">
-        <label>プリセットから候補を呼び出し（タップで自動入力）</label>
-        <select id="card-preset-select" onchange="renderPresetChips()"></select>
-        <div id="preset-chips" class="chip-wrap"></div>
-      </div>
-      <div class="field"><label>正式名称</label><input type="text" id="edit-card-name" placeholder="例：江戸川コナン"></div>
-      <div class="field"><label>愛称・検索用キーワード（最大10個）</label><div class="alias-grid" id="alias-inputs"></div></div>
+      <div class="field"><label>検索ワード（最大10個）</label><div class="alias-grid" id="alias-inputs"></div></div>
       <div class="field"><label>個別カードメモ</label><textarea id="edit-card-memo" rows="2"></textarea></div>
       <div id="card-delete-area"><button type="button" class="btn-sm btn-danger" onclick="deleteCurrentCard()">このカードを削除</button></div>
     </div>
     <div class="modal-footer"><button type="button" class="btn-sm" onclick="closeModal('modal-card')">キャンセル</button><button type="button" id="card-save-btn" class="btn-sm btn-primary" onclick="saveCardDetail()">保存</button></div>
+  </div>
+</div>
+
+<div id="modal-zoom" class="modal-backdrop" style="z-index:80;background:rgba(0,0,0,0.88);" onclick="closeModal('modal-zoom')">
+  <div style="max-width:95vw;max-height:92vh;display:flex;flex-direction:column;align-items:center;gap:10px;">
+    <img id="zoom-image" src="" style="max-width:100%;max-height:82vh;object-fit:contain;border-radius:8px;box-shadow:0 4px 20px rgba(0,0,0,0.5);">
+    <button type="button" class="btn-sm" style="background:#fff;color:#111;padding:8px 18px;" onclick="closeModal('modal-zoom')">✕ 閉じる（画面タップでも閉じます）</button>
   </div>
 </div>
 
@@ -149,9 +172,9 @@
 
 <div id="modal-bulk" class="modal-backdrop">
   <div class="modal">
-    <div class="modal-header"><span>名前・愛称の一括流し込み</span><button type="button" class="btn-sm" onclick="closeModal('modal-bulk')">✕</button></div>
+    <div class="modal-header"><span>表示名・検索ワードの一括流し込み</span><button type="button" class="btn-sm" onclick="closeModal('modal-bulk')">✕</button></div>
     <div class="modal-body">
-      <div style="font-size:12px;color:var(--muted);">1行につき1枚のカードに順番に割り当てます。カンマ（,）区切りで「正式名称, 愛称1, 愛称2...」と入力できます。</div>
+      <div style="font-size:12px;color:var(--muted);">1行につき1枚のカードに順番に割り当てます。カンマ（,）区切りで「表示名, 検索ワード1, 検索ワード2...」と入力できます。</div>
       <textarea id="bulk-text" rows="10" placeholder="江戸川コナン, コナン, 眼鏡&#10;毛利蘭, 蘭"></textarea>
     </div>
     <div class="modal-footer"><button type="button" class="btn-sm" onclick="closeModal('modal-bulk')">キャンセル</button><button type="button" class="btn-sm btn-primary" onclick="applyBulkNames()">1番目から順番に反映</button></div>
@@ -209,5 +232,10 @@
 </div>
 
 <script src="app.js"></script>
+<script src="modals.js"></script>
+<script>
+loadData();
+renderAll();
+</script>
 </body>
 </html>
