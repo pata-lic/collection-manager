@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>コレクション管理</title>
-<link rel="stylesheet" href="style.css?v=19">
+<link rel="stylesheet" href="style.css?v=20">
 </head>
 <body>
 
@@ -127,8 +127,8 @@
         </div>
       </div>
       <div style="display:flex;gap:10px;align-items:center;">
-        <div style="position:relative;cursor:zoom-in;" onclick="openImageZoom()">
-          <img id="edit-card-preview" src="" style="width:76px;height:102px;object-fit:cover;border-radius:6px;background:#e5e7eb;display:block;">
+        <div style="position:relative;cursor:zoom-in;width:96px;height:96px;background:#fff;border:1px solid var(--border);border-radius:6px;overflow:hidden;flex-shrink:0;" onclick="openImageZoom()">
+          <img id="edit-card-preview" src="" style="width:100%;height:100%;object-fit:contain;object-position:top left;display:block;">
           <span style="position:absolute;bottom:3px;right:3px;background:rgba(0,0,0,0.65);color:#fff;font-size:10px;padding:1px 4px;border-radius:4px;">🔍拡大</span>
         </div>
         <div style="flex:1;display:flex;flex-direction:column;gap:6px;">
@@ -268,8 +268,8 @@
   </div>
 </div>
 
-<script src="app.js?v=19"></script>
-<script src="modals.js?v=19"></script>
+<script src="app.js?v=20"></script>
+<script src="modals.js?v=20"></script>
 <script>
 loadData();
 renderAll();
