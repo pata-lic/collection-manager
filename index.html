@@ -165,15 +165,16 @@
         <canvas id="split-canvas"></canvas>
         <span id="split-zoom-hint" style="display:none;position:absolute;bottom:6px;right:6px;background:rgba(0,0,0,0.68);color:#fff;font-size:11px;padding:2px 6px;border-radius:4px;">🔍 タップで拡大確認</span>
       </div>
+      <div style="font-size:11px;color:var(--muted);">※余白・スキマは原本画像のピクセル(px)単位で指定します（保存時に自動で軽量サイズに縮小されます）。</div>
       <div class="grid-2">
         <div class="field"><label>横の列数 (Cols)</label><input type="number" id="sp-cols" value="6" min="1" max="20" oninput="drawSplitPreview()"></div>
         <div class="field"><label>縦の行数 (Rows)</label><input type="number" id="sp-rows" value="6" min="1" max="20" oninput="drawSplitPreview()"></div>
-        <div class="field"><label>左余白 (px)</label><input type="number" id="sp-left" value="0" min="0" step="1" oninput="drawSplitPreview()"></div>
-        <div class="field"><label>右余白 (px)</label><input type="number" id="sp-right" value="0" min="0" step="1" oninput="drawSplitPreview()"></div>
-        <div class="field"><label>上余白 (px)</label><input type="number" id="sp-top" value="0" min="0" step="1" oninput="drawSplitPreview()"></div>
-        <div class="field"><label>下余白 (px)</label><input type="number" id="sp-bottom" value="0" min="0" step="1" oninput="drawSplitPreview()"></div>
-        <div class="field"><label>横スキマ (px)</label><input type="number" id="sp-gapx" value="0" min="0" step="1" oninput="drawSplitPreview()"></div>
-        <div class="field"><label>縦スキマ (px)</label><input type="number" id="sp-gapy" value="0" min="0" step="1" oninput="drawSplitPreview()"></div>
+        <div class="field"><label>左余白 (原本px)</label><input type="number" id="sp-left" value="0" min="0" step="1" oninput="drawSplitPreview()"></div>
+        <div class="field"><label>右余白 (原本px)</label><input type="number" id="sp-right" value="0" min="0" step="1" oninput="drawSplitPreview()"></div>
+        <div class="field"><label>上余白 (原本px)</label><input type="number" id="sp-top" value="0" min="0" step="1" oninput="drawSplitPreview()"></div>
+        <div class="field"><label>下余白 (原本px)</label><input type="number" id="sp-bottom" value="0" min="0" step="1" oninput="drawSplitPreview()"></div>
+        <div class="field"><label>横スキマ (原本px)</label><input type="number" id="sp-gapx" value="0" min="0" step="1" oninput="drawSplitPreview()"></div>
+        <div class="field"><label>縦スキマ (原本px)</label><input type="number" id="sp-gapy" value="0" min="0" step="1" oninput="drawSplitPreview()"></div>
       </div>
     </div>
     <div class="modal-footer"><button type="button" class="btn-sm" onclick="closeModal('modal-split')">閉じる</button><button type="button" class="btn-sm btn-primary" onclick="executeSplit()">分割して追加</button></div>
@@ -240,8 +241,8 @@
   </div>
 </div>
 
-<script src="app.js"></script>
-<script src="modals.js"></script>
+<script src="app.js?v=16"></script>
+<script src="modals.js?v=16"></script>
 <script>
 loadData();
 renderAll();
