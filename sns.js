@@ -60,8 +60,11 @@ function buildSnsPostText() {
   for (var i = 0; i < meta.items.length; i++) {
     var it = meta.items[i];
     var label = meta.multi ? ('[' + it.serName + ']' + it.name) : it.name;
-    if (it.surplus > 0) gives.push(label + (it.surplus > 1 ? ('×' + it.surplus) : ''));
-    if (it.want) wants.push(label);
+    if (it.want) {
+      wants.push(label);
+    } else if (it.surplus > 0) {
+      gives.push(label + (it.surplus > 1 ? ('×' + it.surplus) : ''));
+    }
   }
   var lines = ['【交換募集】' + meta.title, ''];
   lines.push('【譲】' + (gives.length > 0 ? gives.join('、') : '画像参照'));
@@ -180,7 +183,7 @@ function generateSnsImage() {
       var cIdx = idx % cols;
       var x = pad + cIdx * (cellW + gap);
       var y = headerH + rIdx * (cellH + gap);
-      var isGray = (it.surplus <= 0);
+      var isGray = (!it.want && it.surplus <= 0);
 
       ctx.save();
       drawRoundedRect(ctx, x, y, cellW, cellH, 10);
@@ -218,7 +221,7 @@ function generateSnsImage() {
       ctx.textAlign = 'left';
       ctx.fillText(it.name, x + 8, y + cellH - 8, cellW - 16);
 
-      if (it.surplus > 0) {
+      if (!it.want && it.surplus > 0) {
         var bw = Math.max(54, Math.round(cellW * 0.36)), bh = Math.max(24, Math.round(cellW * 0.15));
         ctx.fillStyle = '#16a34a';
         drawRoundedRect(ctx, x + cellW - bw - 6, y + 6, bw, bh, bh / 2);

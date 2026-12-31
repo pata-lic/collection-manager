@@ -60,9 +60,9 @@ header { position: sticky; top: 0; z-index: 20; background: #fff; border-bottom:
 .qty-val { font-weight: 700; font-size: 12px; min-width: 14px; text-align: center; }
 .memo-tag { font-size: 11px; line-height: 1; padding-left: 1px; flex-shrink: 0; }
 
-.bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 20; background: #fff; border-top: 1px solid var(--border); display: flex; padding: 4px; gap: 4px; }
-.nav-btn { flex: 1; padding: 6px 2px; background: transparent; color: var(--text); font-size: 11px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.nav-btn span.ico { font-size: 16px; }
+.bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 20; background: #fff; border-top: 1px solid var(--border); display: flex; padding: 4px 2px; gap: 2px; }
+.nav-btn { flex: 1; min-width: 0; padding: 6px 1px; background: transparent; color: var(--text); font-size: 10px; font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 2px; white-space: nowrap; }
+.nav-btn span.ico { font-size: 15px; }
 
 .modal-backdrop { display: none; position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; padding: 12px; }
 .modal-backdrop.open { display: flex; }
